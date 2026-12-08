@@ -376,7 +376,7 @@ export interface PropSprite {
   glowY?: number;
   glowR?: number;
 }
-export const PROP_IDS = ['pine', 'pine2', 'dead', 'tomb', 'tomb2', 'rock', 'bush', 'mush', 'bones', 'brazier', 'crystal', 'ruin'] as const;
+export const PROP_IDS = ['pine', 'pine2', 'dead', 'tomb', 'tomb2', 'rock', 'bush', 'mush', 'bones', 'brazier', 'crystal'] as const;
 export type PropId = (typeof PROP_IDS)[number];
 export const props: Record<string, PropSprite> = {};
 
@@ -433,44 +433,6 @@ export function buildProps() {
   if (props.pine) return;
   props.pine = propCanvas(80, 120, 40, 110, (g) => pineTree(g, 1, 0.1));
   props.pine2 = propCanvas(64, 100, 32, 92, (g) => pineTree(g, 0.82, 0.7));
-  props.ruin = propCanvas(120, 110, 60, 100, (g) => {
-    softShadow(g, 46, 12, 0.38);
-    // broken arch: two weathered pillars + fractured lintel
-    const block = (bx: number, by: number, bw: number, bh: number, tilt: number) => {
-      g.save();
-      g.translate(bx, by);
-      g.rotate(tilt);
-      rr(g, -bw / 2, -bh, bw, bh, 3);
-      shape(g, lg(g, -bw / 2, -bh, bw / 2, 0, '#9a9284', '#6a6256'), 1.6);
-      g.strokeStyle = 'rgba(52,46,36,0.55)';
-      g.lineWidth = 1.3;
-      for (let k = 1; k < 3; k++) {
-        g.beginPath();
-        g.moveTo(-bw / 2, -bh + (bh * k) / 3);
-        g.lineTo(bw / 2, -bh + (bh * k) / 3);
-        g.stroke();
-      }
-      // moss
-      g.fillStyle = 'rgba(84,108,60,0.45)';
-      ell(g, -bw * 0.2, -bh * 0.72, bw * 0.3, bh * 0.12);
-      g.fill();
-      g.fillStyle = 'rgba(84,108,60,0.32)';
-      ell(g, bw * 0.24, -bh * 0.3, bw * 0.22, bh * 0.1);
-      g.fill();
-      g.restore();
-    };
-    block(-32, 0, 26, 74, -0.05);
-    block(34, 2, 24, 52, 0.1);
-    block(0, -58, 62, 16, -0.12);
-    // rubble
-    for (const [rx, ry, rs] of [[-52, -2, 11], [52, 4, 13], [-16, 6, 8], [22, 8, 7]] as [number, number, number][]) {
-      rr(g, rx - rs, ry - rs * 0.8, rs * 2, rs * 1.6, 3);
-      shape(g, lg(g, rx, ry - rs, rx, ry + rs * 0.6, '#8e8678', '#625a4e'), 1.4);
-      g.fillStyle = 'rgba(84,108,60,0.36)';
-      ell(g, rx, ry - rs * 0.5, rs * 0.8, rs * 0.3);
-      g.fill();
-    }
-  });
   props.dead = propCanvas(70, 90, 35, 82, (g) => {
     softShadow(g, 20, 6, 0.35);
     g.strokeStyle = OUT;

@@ -76,8 +76,8 @@ function softShadow(g: Ctx, rx: number, ry: number, a = 0.35) {
 
 /** 2:1 isometric diamond paving — the classic Korean-MMO town square look. */
 function drawIsoPaving(g: Ctx, x0: number, y0: number, x1: number, y1: number) {
-  const tones = ['#b4ac9c', '#aaa294', '#bdb5a6', '#a0988a', '#b0a898', '#bab2a2'];
-  g.fillStyle = '#6e675c';
+  const tones = ['#d6c6a8', '#d0c0a0', '#dccdb0', '#cab896', '#d4c4a6', '#e0d2b6'];
+  g.fillStyle = '#8a7c66';
   g.fillRect(x0, y0, x1 - x0, y1 - y0);
   const TW = 72, TH = 36;
   const r0 = Math.floor(y0 / TH) - 1, r1 = Math.ceil(y1 / TH) + 1;
@@ -119,12 +119,12 @@ function drawIsoPaving(g: Ctx, x0: number, y0: number, x1: number, y1: number) {
 /** Green lawn panel with dense flowers. */
 function drawLawn(g: Ctx, x: number, y: number, w: number, h: number, seed: number) {
   rr(g, x, y, w, h, 26);
-  shape(g, lg(g, x, y, x, y + h, '#54703e', '#354627'), 2, '#243419');
+  shape(g, lg(g, x, y, x, y + h, '#67c455', '#3f9440'), 2, '#2c6a2c');
   // grass texture
   for (let i = 0; i < 90; i++) {
     const gx = x + 10 + hash2f(seed + i, 1) * (w - 20);
     const gy = y + 10 + hash2f(seed + i, 2) * (h - 20);
-    g.strokeStyle = i % 3 === 0 ? 'rgba(116,146,84,0.75)' : 'rgba(52,72,40,0.7)';
+    g.strokeStyle = i % 3 === 0 ? 'rgba(120,220,110,0.8)' : 'rgba(46,120,50,0.7)';
     g.lineWidth = 1.6;
     g.beginPath();
     g.moveTo(gx, gy);
@@ -132,7 +132,7 @@ function drawLawn(g: Ctx, x: number, y: number, w: number, h: number, seed: numb
     g.stroke();
   }
   // flowers
-  const cols = ['#c88a8a', '#c8b060', '#c8c4b0', '#9a86b0', '#b06a58', '#7aa0a8', '#c08a50'];
+  const cols = ['#ff7ab0', '#ffe14a', '#ffffff', '#b08cff', '#ff6a5a', '#6ad8ff', '#ffa63c'];
   for (let i = 0; i < 42; i++) {
     const fx = x + 12 + hash2f(seed + i * 3, 4) * (w - 24);
     const fy = y + 12 + hash2f(seed + i * 3, 5) * (h - 24);
@@ -158,7 +158,7 @@ function drawIronFence(g: Ctx, x: number, y: number, w: number, h: number) {
       const t = i / n;
       const px = ax + (bx - ax) * t, py = ay + (by - ay) * t;
       rr(g, px - 9, py - 12, 18, 12, 3);
-      shape(g, lg(g, px, py - 12, px, py, '#c2b69a', '#86765a'), 1.4);
+      shape(g, lg(g, px, py - 12, px, py, '#ddd0b2', '#9c8a68'), 1.4);
       if (i % 2 === 0) {
         circle(g, px, py - 14, 4.6);
         shape(g, '#c8b896', 1.2);
@@ -393,7 +393,7 @@ function drawHouse(g: Ctx, x: number, y: number, w: number, h: number, roof: str
 
 
 function drawSmithy(g: Ctx, x: number, y: number) {
-  drawHouse(g, x, y, 258, 188, '#8c3c26', '#c6b89e');
+  drawHouse(g, x, y, 258, 188, '#a03c22', '#e2d2b0');
   g.save();
   g.translate(x, y);
   // forge opening
@@ -487,7 +487,7 @@ function drawHall(g: Ctx, x: number, y: number) {
   shape(g, lg(g, 0, -22, 0, 0, '#cfc0a2', '#8e7c5c'), 1.8);
   // walls
   rr(g, -170, -190, 340, 170, 6);
-  shape(g, lg(g, 0, -190, 0, -22, '#d4c8ae', '#9c8c6c'), 2.2);
+  shape(g, lg(g, 0, -190, 0, -22, '#eadfc4', '#b4a180'), 2.2);
   // stone block seams
   g.strokeStyle = 'rgba(122,102,72,0.35)';
   g.lineWidth = 1.6;
@@ -500,7 +500,7 @@ function drawHall(g: Ctx, x: number, y: number) {
   // pillars
   for (const px of [-142, -78, 78, 142]) {
     rr(g, px - 13, -180, 26, 160, 4);
-    shape(g, lg(g, px - 13, -180, px + 13, -20, '#d8ccb0', '#8e7c5e'), 1.8);
+    shape(g, lg(g, px - 13, -180, px + 13, -20, '#f2e8d0', '#a6906c'), 1.8);
     rr(g, px - 18, -186, 36, 12, 3);
     shape(g, '#c8b896', 1.4);
     rr(g, px - 18, -32, 36, 12, 3);
@@ -542,7 +542,7 @@ function drawHall(g: Ctx, x: number, y: number) {
   g.lineTo(0, -282);
   g.lineTo(198, -186);
   g.closePath();
-  shape(g, lg(g, 0, -282, 0, -186, '#a85230', '#6c2812'), 2.4);
+  shape(g, lg(g, 0, -282, 0, -186, '#d8622e', '#8e3014'), 2.4);
   g.save();
   g.clip();
   for (let i = 1; i < 7; i++) {
@@ -602,7 +602,7 @@ function drawGate(g: Ctx, x: number, y: number) {
   // towers
   for (const tx of [-122, 122]) {
     rr(g, tx - 40, -160, 80, 160, 8);
-    shape(g, lg(g, tx - 40, -160, tx + 40, 0, '#ccc0a6', '#86765a'), 2.2);
+    shape(g, lg(g, tx - 40, -160, tx + 40, 0, '#e6d8bc', '#9c8a68'), 2.2);
     // stone seams
     g.strokeStyle = 'rgba(122,102,72,0.35)';
     g.lineWidth = 1.5;
@@ -630,7 +630,7 @@ function drawGate(g: Ctx, x: number, y: number) {
   g.arc(0, -110, 82, Math.PI, 0);
   g.lineTo(82, -8);
   g.closePath();
-  shape(g, lg(g, 0, -192, 0, -8, '#d6caae', '#928262'), 2.4);
+  shape(g, lg(g, 0, -192, 0, -8, '#efe2c6', '#a8946e'), 2.4);
   // dark opening
   g.beginPath();
   g.moveTo(-58, -8);
@@ -733,10 +733,10 @@ function buildTownLayer(): HTMLCanvasElement {
   drawMarket(g, 1199, 612);
   drawGate(g, 750, 1020);
   drawFountain(g, 750, 570);
-  drawHouse(g, 334, 270, 192, 152, '#9c4e2c', '#c8bca4');
-  drawHouse(g, 1174, 260, 192, 152, '#a05c30', '#c8bca4');
-  drawHouse(g, 289, 950, 182, 138, '#46603a', '#bcb096');
-  drawHouse(g, 1219, 950, 182, 138, '#8a4434', '#bcb096');
+  drawHouse(g, 334, 270, 192, 152, '#c8542e', '#e8dcc2');
+  drawHouse(g, 1174, 260, 192, 152, '#c86a2e', '#e8dcc2');
+  drawHouse(g, 289, 950, 182, 138, '#4c7c3c', '#e0d2b4');
+  drawHouse(g, 1219, 950, 182, 138, '#a04a38', '#e0d2b4');
 
   // pond
   g.save();
@@ -767,53 +767,38 @@ function buildTownLayer(): HTMLCanvasElement {
   // lamp posts
   for (const [lx, ly] of LAMPS) drawLamp(g, lx, ly);
 
-  // multi-tiered stone curtain walls along the edges (weathered battlements)
-  const wall = (x0: number, y0: number, x1: number, y1: number) => {
+  // fences along the edges
+  const fence = (x0: number, y0: number, x1: number, y1: number) => {
     const len = Math.hypot(x1 - x0, y1 - y0);
-    const ang = Math.atan2(y1 - y0, x1 - x0);
-    const n = Math.max(1, Math.round(len / 40));
+    const n = Math.floor(len / 42);
     for (let i = 0; i <= n; i++) {
       const t = i / n;
       const px = x0 + (x1 - x0) * t, py = y0 + (y1 - y0) * t;
-      g.save();
-      g.translate(px, py);
-      g.rotate(ang);
-      // body block
-      rr(g, -21, -46, 42, 46, 3);
-      shape(g, lg(g, 0, -46, 0, 0, i % 2 ? '#b0a692' : '#a29884', '#786e5c'), 1.6);
-      // block seams
-      g.strokeStyle = 'rgba(58,50,38,0.5)';
-      g.lineWidth = 1.3;
-      g.beginPath();
-      g.moveTo(-21, -23); g.lineTo(21, -23);
-      g.moveTo(0, -23); g.lineTo(0, -1);
-      g.stroke();
-      // crenellation merlon
-      if (i % 2 === 0) {
-        rr(g, -13, -62, 26, 17, 2);
-        shape(g, lg(g, 0, -62, 0, -45, '#bab09c', '#8c8270'), 1.4);
-      }
-      // moss patches
-      if (hash2f(i, 21) > 0.62) {
-        g.fillStyle = 'rgba(88,110,64,0.42)';
-        ell(g, -10 + hash2f(i, 22) * 20, -7 - hash2f(i, 23) * 10, 7, 4);
-        g.fill();
-      }
-      g.restore();
+      rr(g, px - 3.4, py - 22, 6.8, 22, 2);
+      shape(g, '#6a4a2c', 1.3);
     }
-    // cap rail along the wall run
-    g.save();
-    g.translate(x0, y0);
-    g.rotate(ang);
-    rr(g, 0, -50, len, 7, 2.5);
-    shape(g, '#c4baa4', 1.3);
-    g.restore();
+    g.strokeStyle = '#5c3e22';
+    g.lineWidth = 4.6;
+    g.beginPath();
+    g.moveTo(x0, y0 - 16); g.lineTo(x1, y1 - 16);
+    g.moveTo(x0, y0 - 7); g.lineTo(x1, y1 - 7);
+    g.stroke();
+    g.strokeStyle = OUT;
+    g.lineWidth = 6.6;
+    g.beginPath();
+    g.moveTo(x0, y0 - 16); g.lineTo(x1, y1 - 16);
+    g.stroke();
+    g.strokeStyle = '#5c3e22';
+    g.lineWidth = 4.6;
+    g.beginPath();
+    g.moveTo(x0, y0 - 16); g.lineTo(x1, y1 - 16);
+    g.stroke();
   };
-  wall(20, 1010, 560, 1010);
-  wall(940, 1010, 1480, 1010);
-  wall(20, 30, 1480, 30);
-  wall(30, 30, 30, 1010);
-  wall(1470, 30, 1470, 1010);
+  fence(20, 1010, 560, 1010);
+  fence(940, 1010, 1480, 1010);
+  fence(20, 30, 1480, 30);
+  fence(30, 30, 30, 1010);
+  fence(1470, 30, 1470, 1010);
 
   townLayer = c;
   return c;
@@ -889,7 +874,6 @@ export class Town {
     const cy = WORLD_H > hh * 2 ? clamp(this.cam.y, hh, WORLD_H - hh) : WORLD_H / 2;
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.imageSmoothingEnabled = false; // crisp pre-rendered bitmap look
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = '#0e1c14';

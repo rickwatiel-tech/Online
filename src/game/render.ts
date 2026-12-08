@@ -76,7 +76,6 @@ export function render(ctx: Ctx, g: Game, W: number, H: number, dpr: number, now
   const P = g.player;
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.imageSmoothingEnabled = false; // crisp pre-rendered bitmap look
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = g.map.theme.base;
@@ -361,7 +360,7 @@ function drawPlayer(ctx: Ctx, g: Game, now: number) {
   ctx.save();
   ctx.translate(P.x, P.y + 12);
   if (g.state === 'ending' && !g.won) ctx.globalAlpha = 0.5;
-  drawCharacter(ctx, g.form, P.walkT, { moving: P.moving, face: P.face, cast: P.cast, alpha: flick, scale: 1.12, transform: P.transformT > 0 ? Math.min(1, P.transformT / 3.6) : 0 });
+  drawCharacter(ctx, g.form, P.walkT, { moving: P.moving, face: P.face, cast: P.cast, alpha: flick, scale: 1.12 });
   ctx.restore();
   if (P.invuln > 0) {
     ctx.save();
