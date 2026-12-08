@@ -676,7 +676,7 @@ function patchPropArt() {
 
 onArt((name) => {
   if (name.startsWith('ground_')) delete bgTiles[name.slice(7)];
-  if (name.startsWith('loot_')) lootCache.clear();
+  if (name.startsWith('loot_') || name.startsWith('gicon_') || name.startsWith('frame_')) lootCache.clear();
   if (name.startsWith('prop_')) patchPropArt();
 });
 
@@ -907,6 +907,31 @@ export function getLootSprite(slot: string, rarity: number, color: string): Pick
   const hit = lootCache.get(key);
   if (hit) return hit;
   const spr = pickupCanvas(34, (g) => {
+    const frame = art('frame_' + Math.min(rarity, 3));
+    const icon = art('gicon_' + slot + '_' + rarity) || art('gicon_' + slot + '_0') || art('loot_' + slot);
+    if (frame) {
+      // rarity frame (unique reuses the legendary gold frame + a warm glow)
+      if (rarity >= 4) {
+        g.save();
+        g.shadowColor = '#ffd34d';
+        g.shadowBlur = 10;
+      }
+      g.drawImage(frame, -14, -14, 28, 28);
+      if (rarity >= 4) g.restore();
+      g.save();
+      g.scale(0.86, 0.86);
+      if (icon) g.drawImage(icon, -13, -13, 26, 26);
+      else lootGlyph(g, slot, color);
+      g.restore();
+      if (rarity >= 4) {
+        g.strokeStyle = 'rgba(255, 211, 77, 0.9)';
+        g.lineWidth = 1.2;
+        rr(g, -11, -11, 22, 22, 5);
+        g.stroke();
+      }
+      return;
+    }
+    // procedural fallback (art not yet loaded)
     rr(g, -14, -14, 28, 28, 7);
     shape(g, lg(g, 0, -14, 0, 14, mix('#2e2358', color, 0.3), '#110a24'), 2.2, color);
     g.strokeStyle = rgba(color, 0.45);
@@ -915,7 +940,6 @@ export function getLootSprite(slot: string, rarity: number, color: string): Pick
     g.stroke();
     g.save();
     g.scale(0.92, 0.92);
-    const icon = art('loot_' + slot);
     if (icon) g.drawImage(icon, -13, -13, 26, 26);
     else lootGlyph(g, slot, color);
     g.restore();

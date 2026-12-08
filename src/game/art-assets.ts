@@ -82,6 +82,52 @@ const MANIFEST: Record<string, string> = {
   havenfall: A + 'havenfall.jpg',
 };
 
+// ---- v2 art pack: class-form heroes, pets, rarity frames, gear icons ----------
+for (const id of [
+  'squire', 'berserker', 'paladin', 'mage', 'stormcaller', 'pyromancer',
+  'thief', 'assassin', 'phantom', 'archer', 'ranger', 'sharpshooter',
+  'priest', 'bishop', 'inquisitor', 'summoner', 'beastcaller', 'spirittamer',
+]) MANIFEST['form_' + id] = A + 'forms/form_' + id + '.png';
+for (const id of ['wolf', 'fox', 'golem', 'griffin']) MANIFEST['pet_' + id] = A + 'pets/pet_' + id + '.png';
+MANIFEST.frame_0 = A + 'gear/frame_common.png';
+MANIFEST.frame_1 = A + 'gear/frame_rare.png';
+MANIFEST.frame_2 = A + 'gear/frame_epic.png';
+MANIFEST.frame_3 = A + 'gear/frame_legendary.png';
+
+// gear icon variants: [base file, has-3(rare), has-2(epic), has-4(legendary)]
+const GEAR_ICONS: Record<string, [string, boolean, boolean, boolean, string]> = {
+  // slot: [common, rare, epic, legendary, unique]
+  sword: ['sword', true, true, false, 'unique_sword'],
+  dagger: ['daggers', false, false, false, 'unique_dagger'],
+  wand: ['staff', false, false, false, 'unique_wand'],
+  bow: ['bow', false, false, false, 'unique_bow'],
+  mace: ['axe', false, false, false, 'unique_mace'],
+  spear: ['spear', false, false, false, 'unique_spear'],
+  helm: ['helmet', true, true, true, 'unique_helm'],
+  hood: ['cloak', true, true, true, 'unique_hood'],
+  crown: ['ring', true, true, true, 'unique_crown'],
+  circlet: ['ring', true, true, true, 'unique_circlet'],
+  plate: ['armor', true, true, true, 'unique_plate'],
+  robe: ['cloak', true, true, true, 'unique_robe'],
+  vest: ['armor', true, true, true, 'unique_vest'],
+  mail: ['armor', true, true, true, 'unique_mail'],
+  cloak: ['cloak', true, true, true, 'unique_cloak'],
+  boots: ['boots', true, true, true, 'unique_boots'],
+  greaves: ['boots', true, true, true, 'unique_greaves'],
+  sandals: ['boots', true, true, true, 'unique_sandals'],
+  treads: ['boots', true, true, true, 'unique_boots'],
+  ring: ['ring', true, true, true, 'unique_ring'],
+  amulet: ['ring', true, true, true, 'unique_amulet'],
+  trinket: ['tome', false, false, false, 'unique_idol'],
+};
+for (const [slot, [base, has3, has2, has4, uniq]] of Object.entries(GEAR_ICONS)) {
+  MANIFEST['gicon_' + slot + '_0'] = A + 'gear/' + base + '.png';
+  MANIFEST['gicon_' + slot + '_1'] = A + 'gear/' + (has3 ? base + '-3' : base) + '.png';
+  MANIFEST['gicon_' + slot + '_2'] = A + 'gear/' + (has2 ? base + '-2' : base) + '.png';
+  MANIFEST['gicon_' + slot + '_3'] = A + 'gear/' + (has4 ? base + '-4' : has2 ? base + '-2' : base) + '.png';
+  MANIFEST['gicon_' + slot + '_4'] = A + 'gear/' + uniq + '.png';
+}
+
 const loaded: Record<string, HTMLImageElement> = {};
 const listeners: Array<(name: string) => void> = [];
 

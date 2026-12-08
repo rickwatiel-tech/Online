@@ -73,6 +73,16 @@ export interface Enemy {
   shootT: number;
 }
 
+export interface Pet {
+  type: 'wolf' | 'fox' | 'golem' | 'griffin';
+  x: number;
+  y: number;
+  ang: number;
+  hop: number;
+  atkT: number;
+  fade: number;
+}
+
 export interface Proj {
   id: number;
   x: number;
@@ -379,6 +389,8 @@ export class Game {
 
   ultCd = 8;
   ultMax = 40;
+  pets: Pet[] = [];
+  petFrenzy = 0;
   boss: Enemy | null = null;
   map: MapDef;
 
@@ -1003,6 +1015,7 @@ export class Game {
     this.director(dt);
     this.updateEnemies(dt);
     this.updateWeapons(dt);
+    this.updatePets(dt);
     this.updateProjs(dt);
     this.updateEProjs(dt);
     this.updateZones(dt);
@@ -1545,6 +1558,102 @@ export class Game {
     return true;
   }
 
+  // ------------------------------------------------------------ pets (Summoner)
+  private fSummon(w: WeaponState): boolean {
+    const want = Math.min(4, this.amountOf(w));
+    const types: Pet['type'][] = ['wolf', 'fox', 'golem', 'griffin'];
+    while (this.pets.length < want) {
+      const type = types[this.pets.length % types.length];
+      const a = rand() * TAU;
+      this.pets.push({
+        type,
+        x: this.player.x + Math.cos(a) * 46,
+        y: this.player.y + Math.sin(a) * 34,
+        ang: a, hop: rand() * TAU, atkT: rr(0.2, 0.9), fade: 0,
+      });
+      this.burst(this.player.x, this.player.y - 10, 10, w.def.color2, { speed: 130, life: 0.45, size: 3, shape: 1 });
+    }
+    while (this.pets.length > want) this.pets.pop();
+    return true;
+  }
+
+  private updatePets(dt: number) {
+    const P = this.player;
+    const w = this.weapons.find((x) => x.id === 'summon');
+    if (this.petFrenzy > 0) this.petFrenzy = Math.max(0, this.petFrenzy - dt);
+    const frenzy = this.petFrenzy > 0 ? 1.6 : 1;
+    for (let i = 0; i < this.pets.length; i++) {
+      const pet = this.pets[i];
+      pet.hop += dt * 6.5;
+      const target = this.nearest(pet.x, pet.y, 480);
+      const melee = pet.type === 'wolf' || pet.type === 'golem';
+      const keep = melee ? 26 : 210;
+      let tx: number, ty: number;
+      if (target) {
+        tx = target.x; ty = target.y;
+        pet.atkT -= dt * frenzy;
+        const dist = Math.hypot(target.x - pet.x, target.y - pet.y);
+        if (pet.atkT <= 0 && dist < keep + 60 && w) {
+          pet.atkT = melee ? 1.15 : 1.55;
+          this.petAttack(pet, w);
+        }
+      } else {
+        const slot = (i / Math.max(1, this.pets.length)) * TAU + this.time * 0.35;
+        tx = P.x + Math.cos(slot) * 54; ty = P.y + Math.sin(slot) * 40;
+      }
+      const dx = tx - pet.x, dy = ty - pet.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const minD = target ? keep * 0.72 : 20;
+      if (dist > minD) {
+        const sp = (melee ? 215 : 185) * frenzy;
+        pet.x += (dx / dist) * sp * dt;
+        pet.y += (dy / dist) * sp * dt;
+      }
+      pet.ang = Math.atan2(dy, dx);
+    }
+  }
+
+  private petAttack(pet: Pet, w: WeaponState) {
+    const near = this.nearest(pet.x, pet.y, 340);
+    if (!near) return;
+    const frenzy = this.petFrenzy > 0 ? 1.5 : 1;
+    const { d, crit } = this.roll(w, this.dmgOf(w) * frenzy);
+    const ang = Math.atan2(near.y - pet.y, near.x - pet.x);
+    switch (pet.type) {
+      case 'wolf': {
+        const x = pet.x + Math.cos(ang) * 24, y = pet.y + Math.sin(ang) * 24;
+        this.aoe(x, y, 42, d, { kb: 150, src: 'weapon', color: '#cfd6ff', quiet: true, crit });
+        this.burst(x, y, 3, '#eef2ff', { speed: 110, life: 0.18, size: 2.6, shape: 1, ang, spread: 1 });
+        break;
+      }
+      case 'fox': {
+        this.projs.push(this.mkProj({
+          x: pet.x, y: pet.y - 12, vx: Math.cos(ang) * 380, vy: Math.sin(ang) * 380,
+          r: 7, dmg: d, crit, pierce: 1, life: 1.15, style: 'fireball',
+          c1: '#bfe9ff', c2: '#4f9dff', wid: w.id, kb: 95, size: 0.85,
+        }));
+        break;
+      }
+      case 'golem': {
+        this.aoe(pet.x, pet.y, 72 * this.sizeOf(w), d * 1.25, { kb: 280, src: 'weapon', color: '#bfe0ff', crit });
+        this.shake = Math.max(this.shake, 3.5);
+        this.burst(pet.x, pet.y, 6, '#9fd8ff', { speed: 120, life: 0.3, size: 3.2, shape: 1 });
+        break;
+      }
+      case 'griffin': {
+        for (let k = -1; k <= 1; k++) {
+          const a = ang + k * 0.24;
+          this.projs.push(this.mkProj({
+            x: pet.x, y: pet.y - 16, vx: Math.cos(a) * 430, vy: Math.sin(a) * 430,
+            r: 6, dmg: d * 0.8, crit, pierce: 1, life: 0.95, style: 'arrow',
+            c1: '#fff3c4', c2: '#ffb02e', wid: w.id, kb: 85, size: 0.85,
+          }));
+        }
+        break;
+      }
+    }
+  }
+
   private fire(w: WeaponState): boolean {
     const P = this.player;
     switch (w.id) {
@@ -1564,6 +1673,7 @@ export class Game {
       case 'phantom': return this.fPhantom(w);
       case 'smoke': return this.fSmoke(w);
       case 'rain': return this.fRain(w);
+      case 'summon': return this.fSummon(w);
       case 'trap': return this.fTrap(w);
       case 'hawk': return this.fHawk(w);
       case 'snipe': return this.fSnipe(w);
@@ -2289,6 +2399,17 @@ export class Game {
     sfx('ult');
     this.banner(this.cls.ult.name.toUpperCase(), form.name, pal.glow);
     switch (this.cls.ult.id) {
+      case 'stampede': {
+        const ws = this.weapons.find((x) => x.id === 'summon');
+        if (ws) this.fSummon(ws);
+        this.petFrenzy = 9;
+        for (const pet of this.pets) {
+          pet.atkT = 0;
+          this.burst(pet.x, pet.y - 12, 12, pal.glow, { speed: 180, life: 0.55, size: 3.2, shape: 1 });
+        }
+        this.aoe(P.x, P.y, 155 * area, 65 * might * pw, { kb: 320, src: 'weapon', color: pal.glow, crit: true });
+        break;
+      }
       case 'bladestorm': {
         const dur = 2.8;
         P.invuln = Math.max(P.invuln, dur);

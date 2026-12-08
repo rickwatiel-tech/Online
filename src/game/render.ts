@@ -1,5 +1,6 @@
 // World renderer: layered canvas drawing with glow, particles and skill animations
-import { EProj, Enemy, Fx, Game, Hazard, Orb, Pickup, Proj, Zone } from './engine';
+import { EProj, Enemy, Fx, Game, Hazard, Orb, Pet, Pickup, Proj, Zone } from './engine';
+import { art } from './art-assets';
 import {
   Ctx, TILE, buildPickups, buildProps, drawGlow, ell, getBgTile, getLootSprite, getProp, glowSprite, hash2, makeCanvas, pickupSprites, rgba,
 } from './art';
@@ -146,6 +147,8 @@ export function render(ctx: Ctx, g: Game, W: number, H: number, dpr: number, now
   }
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
+
+  for (const pet of g.pets) drawPet(ctx, g, pet, now);
 
   for (const it of items) {
     if (it.k === 0) {
@@ -344,6 +347,38 @@ function drawEnemy(ctx: Ctx, e: Enemy, now: number) {
     ctx.globalCompositeOperation = 'lighter';
     drawGlow(ctx, '#b090ff', e.x, e.y, e.r * (2.4 - e.spawn), 0.5 * (1 - e.spawn));
     ctx.restore();
+  }
+}
+
+function drawPet(ctx: Ctx, g: Game, pet: Pet, now: number) {
+  const img = art('pet_' + pet.type);
+  const bob = Math.sin(pet.hop) * 1.8;
+  const y = pet.y + bob;
+  ctx.fillStyle = 'rgba(20, 16, 48, 0.28)';
+  ell(ctx, pet.x, pet.y + 2, 16, 5.5);
+  ctx.fill();
+  if (g.petFrenzy > 0) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    drawGlow(ctx, g.form.palette.glow, pet.x, pet.y - 12, 27 + Math.sin(now * 10) * 4, 0.5);
+    ctx.restore();
+  }
+  if (img) {
+    const h = 48, w = (img.width / img.height) * h;
+    ctx.save();
+    ctx.translate(pet.x, y);
+    if (Math.cos(pet.ang) < 0) ctx.scale(-1, 1);
+    ctx.drawImage(img, -w / 2, -h, w, h);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = g.form.palette.accent;
+    ell(ctx, pet.x, y - 12, 11, 9);
+    ctx.fill();
+    ctx.fillStyle = '#1a1233';
+    ell(ctx, pet.x - 3, y - 14, 1.6, 2);
+    ctx.fill();
+    ell(ctx, pet.x + 3, y - 14, 1.6, 2);
+    ctx.fill();
   }
 }
 

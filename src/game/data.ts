@@ -50,8 +50,8 @@ export const DEFAULT_STATS: BaseStats = {
   ultCd: 1,
 };
 
-export type BaseClassId = 'squire' | 'mage' | 'thief' | 'archer' | 'priest';
-export const CLASS_ORDER: BaseClassId[] = ['squire', 'mage', 'thief', 'archer', 'priest'];
+export type BaseClassId = 'squire' | 'mage' | 'thief' | 'archer' | 'priest' | 'summoner';
+export const CLASS_ORDER: BaseClassId[] = ['squire', 'mage', 'thief', 'archer', 'priest', 'summoner'];
 
 export type Adorn =
   | 'none'
@@ -169,6 +169,17 @@ export const CLASSES: Record<BaseClassId, ClassDef> = {
     pool: ['smite', 'aura', 'tome', 'lightwave', 'halo'],
     ult: { id: 'judgement', name: 'Divine Judgement', desc: 'Heal half your life and rain holy pillars upon the damned.', cd: 50 },
     branches: ['bishop', 'inquisitor'],
+  },
+  summoner: {
+    id: 'summoner',
+    name: 'Summoner',
+    role: 'Beastmaster',
+    desc: 'A mystic who bonds with beasts. Her familiars fight for her while she channels arcane support from the rear.',
+    base: { maxHp: 104, speed: 132, might: 1.05, area: 1.06, cooldown: 0.98 },
+    start: 'summon',
+    pool: ['summon', 'fireball', 'frost', 'rain', 'banner'],
+    ult: { id: 'stampede', name: 'Beast Stampede', desc: 'Your beasts surge into a frenzied stampede — twice as fast and twice as fierce for a short time.', cd: 44 },
+    branches: ['beastcaller', 'spirittamer'],
   },
 };
 
@@ -294,6 +305,30 @@ export const FORMS: Record<string, FormDef> = {
     adorn: 'wings_dark', mul: { might: 1.22, speed: 1.04 }, add: { luck: 0.06 },
     start: ['smite', 'cross'], pool: ['smite', 'aura', 'tome', 'cross'],
   }),
+
+  summoner: F({
+    id: 'summoner', cls: 'summoner', tier: 0, name: 'Summoner', title: 'Keeper of Beasts',
+    desc: 'A whisper in the wilds answers her call.',
+    perk: { id: 'none', name: 'Wild Bond', desc: 'No special perk — reborn forms unlock powerful perks.' },
+    palette: { main: '#8a63d2', sub: '#3b2a66', accent: '#c9a6ff', glow: '#7fe0ff', skin: '#f3cfa6' },
+    adorn: 'none', mul: {}, add: {}, start: ['summon'], pool: ['summon', 'fireball', 'frost'],
+  }),
+  beastcaller: F({
+    id: 'beastcaller', cls: 'summoner', tier: 1, name: 'Beastcaller', title: 'Alpha of the Wild',
+    desc: 'Reborn as one of the pack. Her beasts strike harder and the bond breeds more of them.',
+    perk: { id: 'twinquiver', name: 'Wild Pack', desc: '+1 projectile on every weapon — your beasts attack in greater numbers.' },
+    palette: { main: '#e8d9b8', sub: '#8a6a3a', accent: '#ffd98a', glow: '#ffe9a0', skin: '#f3cfa6' },
+    adorn: 'wings_gold', mul: { might: 1.18, maxHp: 1.12 }, add: { armor: 1 },
+    start: ['summon', 'arrow'], pool: ['summon', 'fireball', 'frost', 'arrow'],
+  }),
+  spirittamer: F({
+    id: 'spirittamer', cls: 'summoner', tier: 1, name: 'Spirit Tamer', title: 'Veil Sovereign',
+    desc: 'Reborn between worlds. Fallen foes burst into vengeful spirits that scour the battlefield.',
+    perk: { id: 'purge', name: 'Spirit Rupture', desc: '15% of slain enemies detonate in spectral fire, harming those nearby.' },
+    palette: { main: '#6b2fb3', sub: '#2a1145', accent: '#c77dff', glow: '#b388ff', skin: '#f3cfa6' },
+    adorn: 'flames', mul: { might: 1.22, area: 1.14 }, add: {},
+    start: ['summon', 'frost'], pool: ['summon', 'fireball', 'frost', 'rain'],
+  }),
 };
 
 // every form can learn its class's whole weapon pool plus its signature weapons
@@ -337,6 +372,7 @@ export const WEAPONS: Record<string, WeaponDef> = {
   hammer: W({ id: 'hammer', name: 'Judgement Hammer', desc: 'Hurl a blessed hammer that returns to your hand, smiting all in its path.', kind: 'Boomerang', color: '#fff0a0', color2: '#ffb02e', icon: 'hammer2', dmg: 26, cd: 2.3, amount: 1, area: 1, speed: 400, dur: 0, pierce: 99, growth: ['dmg', 'amt', 'area', 'cd', 'dmg', 'speed'] }),
   whirl: W({ id: 'whirl', name: 'Crimson Whirlwind', desc: 'Spin in a vortex of blades that tears through everything near you.', kind: 'Spin', color: '#ffb0a0', color2: '#d1202e', icon: 'tornado', dmg: 9, cd: 4.4, amount: 3, area: 88, speed: 0, dur: 2.4, pierce: 0, growth: ['dmg', 'area', 'dur', 'amt', 'cd', 'dmg'] }),
 
+  summon: W({ id: 'summon', name: 'Beast Bond', desc: 'Summons loyal beasts that hunt and fight beside you. The bond deepens with each level — more beasts, fiercer bites.', kind: 'Summon', color: '#c9a6ff', color2: '#7fe0ff', icon: 'star', dmg: 15, cd: 1.4, amount: 2, area: 1, speed: 380, dur: 0, pierce: 0, growth: ['amt', 'dmg', 'cd', 'dmg', 'amt', 'area'] }),
   fireball: W({ id: 'fireball', name: 'Fireball', desc: 'Hurls a blazing orb that explodes on impact.', kind: 'Projectile', color: '#ffd27a', color2: '#ff4d0a', icon: 'flame', dmg: 21, cd: 1.6, amount: 1, area: 54, speed: 330, dur: 0, pierce: 0, growth: ['dmg', 'amt', 'area', 'cd', 'dmg', 'amt'] }),
   lightning: W({ id: 'lightning', name: 'Chain Lightning', desc: 'A bolt leaps from foe to foe, stunning each.', kind: 'Chain', color: '#e6f4ff', color2: '#6a86ff', icon: 'zap', dmg: 19, cd: 1.9, amount: 1, area: 150, speed: 0, dur: 0, pierce: 3, growth: ['dmg', 'pierce', 'amt', 'cd', 'pierce', 'dmg'] }),
   frost: W({ id: 'frost', name: 'Frost Nova', desc: 'An icy burst chills and slows everything around you.', kind: 'Nova', color: '#d4f8ff', color2: '#46b4ff', icon: 'snowflake', dmg: 13, cd: 3.1, amount: 1, area: 118, speed: 0, dur: 2, pierce: 0, growth: ['dmg', 'area', 'dur', 'cd', 'dmg', 'area'] }),

@@ -727,7 +727,7 @@ function drawHeroBitmap(g: Ctx, img: HTMLImageElement, form: FormDef, t: number,
 }
 
 export function drawCharacter(g: Ctx, form: FormDef, t: number, o: CharOpts) {
-  const bmp = art('hero_' + form.cls);
+  const bmp = art('form_' + form.id) || art('hero_' + form.cls);
   if (bmp) {
     drawHeroBitmap(g, bmp, form, t, o);
     return;
