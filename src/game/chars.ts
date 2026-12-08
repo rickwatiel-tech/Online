@@ -9,6 +9,44 @@ export interface CharOpts {
   cast?: number; // 0..1 attack pose strength
   alpha?: number;
   scale?: number;
+  transform?: number; // 0..1 glowing transformation form (ultimate)
+}
+
+/** Glowing energy wings for the dramatic transformation form. */
+function transformWings(g: Ctx, f: FormDef, t: number, k: number) {
+  const glow = f.palette.glow;
+  const spread = 26 + k * 30;
+  for (const s of [-1, 1]) {
+    g.save();
+    g.scale(s, 1);
+    for (let i = 0; i < 5; i++) {
+      const a = -0.35 - i * 0.34 + Math.sin(t * 3 + i) * 0.06;
+      const len = spread + i * 13;
+      g.save();
+      g.translate(7, -30);
+      g.rotate(a);
+      const gr = lg(g, 0, 0, len, 0, lighten(glow, 0.5), rgba(glow, 0));
+      g.beginPath();
+      g.moveTo(0, -3.2 - i * 0.9);
+      g.quadraticCurveTo(len * 0.55, -6 - i * 1.6, len, -1.5);
+      g.quadraticCurveTo(len * 0.55, 3 + i * 1.2, 0, 3.2 + i * 0.9);
+      g.closePath();
+      g.fillStyle = gr;
+      g.globalAlpha = 0.28 + k * 0.5;
+      g.fill();
+      g.restore();
+    }
+    g.restore();
+  }
+  g.globalAlpha = 1;
+  // rising sparks
+  for (let i = 0; i < 6; i++) {
+    const ph = (t * 1.4 + i * 0.53) % 1;
+    const sx = Math.sin(i * 2.4) * 16;
+    g.fillStyle = rgba(lighten(glow, 0.4), (1 - ph) * (0.3 + k * 0.5));
+    circle(g, sx, -12 - ph * 34, 2.2 * (1 - ph * 0.5));
+    g.fill();
+  }
 }
 
 function legs(g: Ctx, sw: number, moving: boolean, boot: string, pants: string) {
@@ -26,10 +64,11 @@ function legs(g: Ctx, sw: number, moving: boolean, boot: string, pants: string) 
 }
 
 function head(g: Ctx, p: Palette, y: number) {
-  circle(g, 0, y, 10.5);
-  shape(g, rg(g, 0, y, 1, 11, lighten(p.skin, 0.3), darken(p.skin, 0.14), -3, -3), 1.7);
+  // slightly smaller, semi-realistic head (figure is stretched taller in drawCharacter)
+  ell(g, 0, y, 9.7, 8.9);
+  shape(g, rg(g, 0, y, 1, 10, lighten(p.skin, 0.3), darken(p.skin, 0.14), -3, -3), 1.7);
   g.fillStyle = 'rgba(255,110,110,0.28)';
-  ell(g, 6.8, y + 3.6, 2.4, 1.5);
+  ell(g, 6.4, y + 3.2, 2.2, 1.4);
   g.fill();
 }
 
@@ -708,16 +747,22 @@ function aura(g: Ctx, f: FormDef, t: number) {
 
 export function drawCharacter(g: Ctx, form: FormDef, t: number, o: CharOpts) {
   const moving = o.moving;
-  const walk = t * 14;
-  const bob = moving ? Math.abs(Math.sin(walk)) * 2.4 : Math.sin(t * 2.6) * 0.9 + 0.9;
+  // snappy low-frame-rate sprite cycles (quantized to 9 fps steps)
+  const tQ = Math.floor(t * 9) / 9;
+  const walk = tQ * 14;
+  const bob = moving ? Math.abs(Math.sin(walk)) * 2.4 : Math.sin(tQ * 2.6) * 0.9 + 0.9;
   const sw = moving ? Math.sin(walk) : 0;
   const blink = t % 3.6 > 3.48;
   const cast = o.cast || 0;
+  const tf = Math.max(0, Math.min(1, o.transform ?? 0));
   g.save();
   if (o.alpha !== undefined) g.globalAlpha = o.alpha;
   if (o.scale) g.scale(o.scale, o.scale);
+  // taller, semi-realistic proportions (slightly stylized)
+  g.scale(1, 1.13);
   g.scale(o.face, 1);
-  if (form.tier === 1) aura(g, form, t);
+  if (tf > 0.02) transformWings(g, form, t, tf);
+  if (form.tier === 1 || tf > 0.02) aura(g, form, t);
   adornBack(g, form, t, bob);
   switch (form.cls) {
     case 'squire': squire(g, form, t, bob, sw, moving, cast, blink); break;
@@ -727,5 +772,11 @@ export function drawCharacter(g: Ctx, form: FormDef, t: number, o: CharOpts) {
     case 'priest': priest(g, form, t, bob, sw, moving, cast, blink); break;
   }
   adornFront(g, form, t, bob);
+  if (tf > 0.02) {
+    // glowing eyes flare in transform form
+    g.globalCompositeOperation = 'lighter';
+    drawGlow(g, form.palette.glow, 4, -34 - bob, 10 + tf * 7, 0.5 * tf);
+    g.globalCompositeOperation = 'source-over';
+  }
   g.restore();
 }

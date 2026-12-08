@@ -248,6 +248,7 @@ export interface Player {
   walkT: number;
   moving: boolean;
   cast: number;
+  transformT: number; // glowing transformation form timer (set by ult)
   hidden: boolean;
   boost: number;
   aegisCd: number;
@@ -267,6 +268,8 @@ export interface Choice {
   color: string;
   tag: string;
 }
+
+export interface HudMsg { id: number; text: string; color: string }
 
 export interface HudState {
   hp: number;
@@ -288,6 +291,8 @@ export interface HudState {
   loot: number;
   dashCd: number;
   dashMax: number;
+  log: HudMsg[];
+  minimap: { x: number; y: number; kind: string }[];
 }
 
 export interface GameOptions {
@@ -374,6 +379,8 @@ export class Game {
   zoom = 1;
   input = { x: 0, y: 0 };
   wantUlt = false;
+  chatLog: HudMsg[] = [];
+  private chatSeq = 0;
   wantDash = false;
   dashMax = 2.1;
 
@@ -409,7 +416,7 @@ export class Game {
     this.revives = save.shop['s_revive'] || 0;
     this.player = {
       x: 0, y: 0, vx: 0, vy: 0, face: 1, aim: 0, hp: 1, maxHp: 1, iframes: 0, invuln: 0, hurt: 0,
-      walkT: 0, moving: false, cast: 0, hidden: false, boost: 0, aegisCd: 0, dustT: 0, dashT: 0, dashCd: 0,
+      walkT: 0, moving: false, cast: 0, transformT: 0, hidden: false, boost: 0, aegisCd: 0, dustT: 0, dashT: 0, dashCd: 0,
     };
     const sl = startWeaponLevel(this.stars);
     for (const id of this.form.start) {
@@ -709,7 +716,7 @@ export class Game {
       // clear boss projectiles
       this.eprojs.length = 0;
       this.hazards.length = 0;
-      if (e.final) this.finish(true);
+      if (e.final) { this.finish(true); this.logMsg('VICTORY! ' + e.def.name + ' is defeated', '#7dff8a'); }
     }
     if (this.perk === 'purge' && rand() < 0.15) {
       this.addFx('boom', e.x, e.y, 0.45, { size: 70, c1: '#fff2b0', c2: '#ff9a2a' });
@@ -752,6 +759,7 @@ export class Game {
     const R = RARITIES[it.rarity];
     this.loot.push(it);
     this.text(P.x, P.y - 62, it.name, R.color, 14);
+    if (it.rarity >= 1) this.logMsg('Picked up ' + R.name + ' ' + it.name, R.color);
     this.burst(P.x, P.y - 20, 10 + it.rarity * 6, R.color, { speed: 170, life: 0.7, size: 4, grav: 80 });
     if (it.rarity >= 3) {
       this.addFx('pulse', P.x, P.y, 0.9, { size: 150, c1: R.color, c2: '#ffffff', follow: true, d: { lvl: 2 } });
@@ -845,6 +853,7 @@ export class Game {
         this.banner('REVIVED', 'Second Chance', '#ffe27a');
       } else {
         this.finish(false);
+        this.logMsg('You have fallen... loot is kept', '#ff6a6a');
       }
     }
   }
@@ -935,6 +944,7 @@ export class Game {
   private ring(type: string, n: number) {
     const P = this.player;
     this.banner('HORDE INCOMING', 'They are surrounding you!', '#ff8a6a');
+    this.logMsg('A horde is approaching!', '#ff8a6a');
     for (let i = 0; i < n; i++) {
       const a = (i / n) * TAU;
       const d = this.viewR * 0.95;
@@ -951,6 +961,7 @@ export class Game {
     this.spawnEnemy(type, pos.x, pos.y, { elite: true });
     this.eliteIdx++;
     this.banner('ELITE', ENEMIES[type].name + ' appears — it guards a treasure', '#ffd54a');
+    this.logMsg('Elite ' + ENEMIES[type].name + ' appeared', '#ffd54a');
   }
 
   private spawnBoss(type: string, final = false) {
@@ -960,6 +971,7 @@ export class Game {
     e.final = final;
     this.boss = e;
     this.banner(final ? 'FINAL BOSS' : 'BOSS', e.def.name, '#ff4a5a');
+    this.logMsg((final ? 'FINAL BOSS ' : 'Boss ') + e.def.name + ' has arrived!', '#ff6a6a');
     this.addFx('ring', pos.x, pos.y, 1.2, { size: 260, c1: '#ff4a5a', c2: '#ffffff' });
     this.shake = 10;
     sfx('boss');
@@ -1034,6 +1046,14 @@ export class Game {
 
   emitHud() {
     const P = this.player;
+    // minimap blips: player, boss, elites, pickups (world positions)
+    const mm: { x: number; y: number; kind: string }[] = [];
+    mm.push({ x: P.x, y: P.y, kind: 'player' });
+    for (const e of this.enemies) {
+      if (e.boss) mm.push({ x: e.x, y: e.y, kind: 'boss' });
+      else if (e.elite) mm.push({ x: e.x, y: e.y, kind: 'elite' });
+    }
+    for (const p of this.pickups) if (p.kind === 'chest' || p.kind === 'loot') mm.push({ x: p.x, y: p.y, kind: 'loot' });
     this.opts.onHud?.({
       hp: P.hp, maxHp: P.maxHp, xp: this.xp, xpNext: this.xpNext, level: this.level, time: this.time, kills: this.kills,
       gold: this.gold, ultCd: Math.max(0, this.ultCd), ultMax: this.ultMax, ultName: this.cls.ult.name,
@@ -1045,7 +1065,15 @@ export class Game {
       loot: this.loot.length,
       dashCd: Math.max(0, P.dashCd),
       dashMax: this.dashMax,
+      log: this.chatLog,
+      minimap: mm,
     });
+  }
+
+  logMsg(text: string, color = '#c9d2e4') {
+    this.chatLog.push({ id: ++this.chatSeq, text, color });
+    if (this.chatLog.length > 7) this.chatLog.shift();
+    this.emitHud();
   }
 
   private updateDelayed(dt: number) {
@@ -1094,6 +1122,7 @@ export class Game {
     if (P.hurt > 0) P.hurt -= dt;
     if (P.aegisCd > 0) P.aegisCd -= dt;
     if (P.cast > 0) P.cast = Math.max(0, P.cast - dt * 4.5);
+    if (P.transformT > 0) P.transformT -= dt;
     this.regenAcc += this.stats.regen * dt;
     if (this.regenAcc >= 1) {
       this.regenAcc -= 1;
@@ -2286,8 +2315,10 @@ export class Game {
     this.flashColor = pal.glow;
     this.shake = 10;
     P.cast = 1;
+    P.transformT = 3.6;
     sfx('ult');
     this.banner(this.cls.ult.name.toUpperCase(), form.name, pal.glow);
+    this.logMsg('Ultimate: ' + this.cls.ult.name, pal.glow);
     switch (this.cls.ult.id) {
       case 'bladestorm': {
         const dur = 2.8;
@@ -2812,6 +2843,7 @@ export class Game {
   private openLevelUp() {
     this.state = 'levelup';
     this.choices = this.makeChoices();
+    this.logMsg('Level ' + this.level + '! Choose an upgrade', '#ffe27a');
     this.opts.onLevelUp?.(this.choices);
   }
 
