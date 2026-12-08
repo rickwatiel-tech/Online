@@ -53,6 +53,7 @@ const COLLIDERS: Rect[] = [
   { x: 1128, y: 812, w: 182, h: 138 }, // house SE
   { x: 1292, y: 268, w: 148, h: 118 }, // pond
   { x: 706, y: 522, w: 88, h: 78 },    // well
+  { x: 552, y: 468, w: 56, h: 42 },    // statue
 ];
 
 const LAMPS: [number, number][] = [
@@ -76,41 +77,32 @@ function softShadow(g: Ctx, rx: number, ry: number, a = 0.35) {
 
 /** 2:1 isometric diamond paving — the classic Korean-MMO town square look. */
 function drawIsoPaving(g: Ctx, x0: number, y0: number, x1: number, y1: number) {
-  const tones = ['#d6c6a8', '#d0c0a0', '#dccdb0', '#cab896', '#d4c4a6', '#e0d2b6'];
-  g.fillStyle = '#8a7c66';
+  // warm irregular rounded cobblestone (classic MMORPG plaza)
+  const tones = ['#e6d8b8', '#dccdaa', '#d0c098', '#e2d2b0', '#c8b690', '#eadcbf'];
+  g.fillStyle = '#a68e68';
   g.fillRect(x0, y0, x1 - x0, y1 - y0);
-  const TW = 72, TH = 36;
-  const r0 = Math.floor(y0 / TH) - 1, r1 = Math.ceil(y1 / TH) + 1;
-  const c0 = Math.floor(x0 / TW) - 1, c1 = Math.ceil(x1 / TW) + 1;
+  const sw = 58, sh = 42;
+  const r0 = Math.floor(y0 / sh) - 1, r1 = Math.ceil(y1 / sh) + 1;
+  const c0 = Math.floor(x0 / sw) - 1, c1 = Math.ceil(x1 / sw) + 1;
   for (let row = r0; row <= r1; row++) {
     for (let col = c0; col <= c1; col++) {
-      const cx = col * TW + (row % 2 ? TW / 2 : 0);
-      const cy = row * TH;
       const h = hash2f(col * 13.7 + row * 71.3, 5);
-      g.beginPath();
-      g.moveTo(cx, cy - TH / 2);
-      g.lineTo(cx + TW / 2, cy);
-      g.lineTo(cx, cy + TH / 2);
-      g.lineTo(cx - TW / 2, cy);
-      g.closePath();
+      const h2 = hash2f(col * 31.1 + row * 17.7, 6);
+      const px = col * sw + (row % 2) * sw * 0.5 + (h - 0.5) * 9;
+      const py = row * sh + (h2 - 0.5) * 7;
+      const w = sw - 7 - h * 8, hh = sh - 7 - h2 * 6;
+      rr(g, px, py, w, hh, Math.min(w, hh) * 0.44);
       g.fillStyle = tones[Math.floor(h * tones.length) % tones.length];
       g.fill();
-      g.strokeStyle = 'rgba(94,80,58,0.38)';
-      g.lineWidth = 1.5;
-      g.stroke();
-      // bevel: light top-left edges
-      g.beginPath();
-      g.moveTo(cx - TW / 2 + 7, cy - 1.5);
-      g.lineTo(cx - 3, cy - TH / 2 + 5);
-      g.strokeStyle = 'rgba(255,250,232,0.3)';
+      g.strokeStyle = 'rgba(102,84,58,0.55)';
       g.lineWidth = 2;
       g.stroke();
-      // bevel: dark bottom-right edges
+      // top-left highlight
+      g.strokeStyle = 'rgba(255,250,232,0.35)';
+      g.lineWidth = 1.6;
       g.beginPath();
-      g.moveTo(cx + TW / 2 - 7, cy + 1.5);
-      g.lineTo(cx + 3, cy + TH / 2 - 5);
-      g.strokeStyle = 'rgba(72,58,38,0.22)';
-      g.lineWidth = 2;
+      g.moveTo(px + w * 0.18, py + 3);
+      g.lineTo(px + w * 0.72, py + 3);
       g.stroke();
     }
   }
@@ -254,6 +246,64 @@ function drawFountain(g: Ctx, x: number, y: number) {
     circle(g, dx, dy, 2.4);
     g.fill();
   }
+  g.restore();
+}
+
+/** Weathered stone statue of a knight on a pedestal (classic town-square landmark). */
+function drawStatue(g: Ctx, x: number, y: number) {
+  g.save();
+  g.translate(x, y);
+  softShadow(g, 42, 12, 0.34);
+  // pedestal
+  rr(g, -30, -22, 60, 22, 4);
+  shape(g, lg(g, 0, -22, 0, 0, '#b8ac94', '#7c725c'), 1.8);
+  rr(g, -24, -30, 48, 10, 3);
+  shape(g, '#c4b89e', 1.5);
+  // moss on pedestal
+  g.fillStyle = 'rgba(92,116,66,0.4)';
+  ell(g, -18, -5, 10, 4);
+  g.fill();
+  // stone knight
+  const stone = lg(g, -14, -92, 14, -28, '#c8bda4', '#8a8068');
+  // legs + skirt armor
+  rr(g, -10, -52, 8, 26, 3);
+  shape(g, stone, 1.5);
+  rr(g, 2, -52, 8, 26, 3);
+  shape(g, stone, 1.5);
+  // torso
+  rr(g, -13, -86, 26, 38, 5);
+  shape(g, stone, 1.7);
+  g.strokeStyle = 'rgba(96,88,68,0.7)';
+  g.lineWidth = 1.4;
+  g.beginPath();
+  g.moveTo(-13, -70); g.lineTo(13, -70);
+  g.moveTo(0, -86); g.lineTo(0, -52);
+  g.stroke();
+  // pauldrons
+  circle(g, -15, -84, 8);
+  shape(g, stone, 1.5);
+  circle(g, 15, -84, 8);
+  shape(g, stone, 1.5);
+  // helm head
+  circle(g, 0, -98, 10);
+  shape(g, stone, 1.6);
+  rr(g, -7, -100, 14, 6, 2);
+  shape(g, '#6e6450', 1.2);
+  // sword raised
+  g.save();
+  g.translate(16, -84);
+  g.rotate(-0.35);
+  rr(g, -3, -46, 6, 46, 2);
+  shape(g, lg(g, -3, -46, 3, 0, '#cfc4aa', '#8c8268'), 1.4);
+  rr(g, -8, -4, 16, 5, 2);
+  shape(g, '#a89c80', 1.2);
+  g.restore();
+  // shield
+  g.beginPath();
+  g.moveTo(-22, -82); g.lineTo(-10, -82); g.lineTo(-10, -64);
+  g.quadraticCurveTo(-16, -58, -22, -64);
+  g.closePath();
+  shape(g, lg(g, -22, -82, -12, -58, '#c2b69a', '#847a5e'), 1.5);
   g.restore();
 }
 
@@ -733,6 +783,7 @@ function buildTownLayer(): HTMLCanvasElement {
   drawMarket(g, 1199, 612);
   drawGate(g, 750, 1020);
   drawFountain(g, 750, 570);
+  drawStatue(g, 580, 510);
   drawHouse(g, 334, 270, 192, 152, '#c8542e', '#e8dcc2');
   drawHouse(g, 1174, 260, 192, 152, '#c86a2e', '#e8dcc2');
   drawHouse(g, 289, 950, 182, 138, '#4c7c3c', '#e0d2b4');
@@ -980,35 +1031,44 @@ export class Town {
     ctx.fill();
     for (const d of drawables) d.draw();
 
-    // name + role labels, always visible (classic MMO town style)
+    // name labels — classic yellow MMO name plates
     ctx.save();
     ctx.textAlign = 'center';
     ctx.lineJoin = 'round';
+    const namePlate = (name: string, sub: string | null, x: number, y: number, bright: boolean) => {
+      ctx.font = '800 15px "Trebuchet MS", sans-serif';
+      const w = ctx.measureText(name).width + 18;
+      rr(ctx, x - w / 2, y - 16, w, 21, 5);
+      ctx.fillStyle = bright ? 'rgba(255,226,122,0.95)' : 'rgba(255,214,86,0.82)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(120,86,20,0.7)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.fillStyle = '#3a2808';
+      ctx.fillText(name, x, y - 0.5);
+      if (sub) {
+        ctx.font = '700 11px "Trebuchet MS", sans-serif';
+        const w2 = ctx.measureText(sub).width + 12;
+        rr(ctx, x - w2 / 2, y + 8, w2, 17, 4);
+        ctx.fillStyle = 'rgba(60,42,12,0.72)';
+        ctx.fill();
+        ctx.fillStyle = '#ffe9a8';
+        ctx.fillText(sub, x, y + 20);
+      }
+    };
     for (const n of TOWN_NPCS) {
-      const near = this.nearNpc?.id === n.id;
-      // name
-      ctx.font = '800 17px "Trebuchet MS", sans-serif';
-      ctx.lineWidth = 4.5;
-      ctx.strokeStyle = 'rgba(10,6,18,0.92)';
-      ctx.strokeText(n.name, n.x, n.y - 106);
-      ctx.fillStyle = near ? '#ffe27a' : '#ffffff';
-      ctx.fillText(n.name, n.x, n.y - 106);
-      // role
-      ctx.font = '700 13px "Trebuchet MS", sans-serif';
-      ctx.lineWidth = 3.6;
-      ctx.strokeText(n.role, n.x, n.y - 89);
-      ctx.fillStyle = near ? '#ffd54a' : '#d8d2ec';
-      ctx.fillText(n.role, n.x, n.y - 89);
+      namePlate(n.name, n.role, n.x, n.y - 102, this.nearNpc?.id === n.id);
     }
     // player label (their current form)
     const pForm = FORMS[this.formId];
     if (pForm) {
-      ctx.font = '800 15px "Trebuchet MS", sans-serif';
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = 'rgba(10,6,18,0.92)';
-      ctx.strokeText(pForm.name, P.x, P.y - 88);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(pForm.name, P.x, P.y - 88);
+      ctx.font = '800 13px "Trebuchet MS", sans-serif';
+      const w = ctx.measureText(pForm.name).width + 14;
+      rr(ctx, P.x - w / 2, P.y - 88, w, 19, 5);
+      ctx.fillStyle = 'rgba(255,255,255,0.82)';
+      ctx.fill();
+      ctx.fillStyle = '#2c2418';
+      ctx.fillText(pForm.name, P.x, P.y - 74.5);
     }
     ctx.restore();
 

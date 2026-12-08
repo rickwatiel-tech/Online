@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Backpack, Coins, Pause, Play, Skull, Volume2, VolumeX, Zap } from 'lucide-react';
+import { Backpack, Coins, Play, Skull, Volume2, VolumeX } from 'lucide-react';
 import { Choice, Game, HudState } from '../game/engine';
 import { render, JoyState } from '../game/render';
 import { RunResult, SaveData } from '../game/meta';
@@ -226,36 +226,19 @@ export function GameView({ save, formId, mapId, onEnd }: Props) {
 
       {hud && (
         <div className="pointer-events-none absolute inset-0 select-none">
-          {/* XP bar */}
-          <div className="absolute inset-x-0 top-0 flex items-center gap-2 bg-gradient-to-b from-black/60 to-transparent px-2 pb-3 pt-1.5">
-            <div className="rounded-md border border-[#ffe27a]/60 bg-[#1a1030] px-2 py-0.5 font-display text-xs font-bold text-[#ffe27a] shadow-[0_0_10px_#ffe27a55] sm:text-sm">LV {hud.level}</div>
-            <Bar value={hud.xp} max={hud.xpNext} from="#4cc9ff" to="#8a7bff" h={10} className="flex-1" />
+          {/* Top-left: system chat box */}
+          <div className="absolute left-2 top-2 hidden w-[252px] rounded-[3px] border border-white/15 bg-black/45 px-2 py-1.5 shadow-[inset_0_0_8px_rgba(0,0,0,.5)] sm:block">
+            {hud.log.length === 0 && <div className="font-display text-[10px] italic text-white/45">— system —</div>}
+            {hud.log.map((m) => (
+              <div key={m.id} className="truncate font-display text-[10px] leading-[1.5] drop-shadow-[0_1px_2px_rgba(0,0,0,.9)]" style={{ color: m.color }}>
+                {m.text}
+              </div>
+            ))}
           </div>
 
-          {/* Left stats */}
-          <div className="absolute left-2 top-[58px] flex w-[min(300px,52vw)] flex-col gap-1.5 sm:left-3 sm:top-10">
-            <div className="flex items-center gap-2">
-              <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-[#ffe27a]/40 bg-[#160e2c]/90 sm:h-14 sm:w-14">
-                <CharPreview formId={formId} size={56} scale={0.78} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between">
-                  <span className="truncate font-display text-xs font-bold text-white drop-shadow sm:text-sm">{form.name}</span>
-                  <span className="text-[11px] font-semibold tabular-nums text-rose-200">{Math.ceil(hud.hp)} / {Math.round(hud.maxHp)}</span>
-                </div>
-                <Bar value={hud.hp} max={hud.maxHp} from="#ff6a7a" to="#d91e48" h={13} />
-              </div>
-            </div>
-            <div className="flex items-center gap-3 pl-1 text-sm font-bold drop-shadow">
-              <span className="flex items-center gap-1 text-[#ffd54a]"><Coins size={15} /> {hud.gold}</span>
-              <span className="flex items-center gap-1 text-slate-200"><Skull size={15} /> {hud.kills}</span>
-              <span className="flex items-center gap-1 text-sky-200"><Backpack size={15} /> {hud.loot}</span>
-            </div>
-          </div>
-
-          {/* Timer */}
-          <div className="absolute left-1/2 top-6 -translate-x-1/2 text-center sm:top-9">
-            <div className="font-display text-2xl font-black tracking-wider text-white drop-shadow-[0_2px_8px_rgba(0,0,0,.9)] sm:text-4xl">{fmtTime(hud.time)}</div>
+          {/* Top-center: timer */}
+          <div className="absolute left-1/2 top-3 -translate-x-1/2 text-center">
+            <div className="font-display text-2xl font-black tracking-wider text-white drop-shadow-[0_2px_8px_rgba(0,0,0,.9)] sm:text-3xl">{fmtTime(hud.time)}</div>
             <div className="mt-0.5 inline-block rounded-full bg-black/55 px-2.5 py-0.5 text-[10px] font-bold tracking-wider" style={{ color: map.accent, border: `1px solid ${map.accent}55` }}>
               {map.name.toUpperCase()}
             </div>
@@ -263,7 +246,7 @@ export function GameView({ save, formId, mapId, onEnd }: Props) {
 
           {/* Boss bar */}
           {hud.boss && (
-            <div className="absolute left-1/2 top-[150px] w-[min(520px,78vw)] -translate-x-1/2 sm:top-[88px]">
+            <div className="absolute left-1/2 top-[104px] w-[min(520px,78vw)] -translate-x-1/2 sm:top-[92px]">
               <div className="mb-0.5 flex items-center justify-center gap-2 font-display text-sm font-bold tracking-widest text-rose-200 drop-shadow">
                 <Skull size={14} /> {hud.boss.name.toUpperCase()}
               </div>
@@ -271,60 +254,91 @@ export function GameView({ save, formId, mapId, onEnd }: Props) {
             </div>
           )}
 
-          {/* Right: loadout */}
-          <div className="absolute right-2 top-[58px] flex max-w-[44vw] flex-col items-end gap-1.5 sm:right-3 sm:top-10">
-            <div className="flex flex-wrap justify-end gap-1.5">
-              {hud.weapons.map((w) => (
-                <IconTile key={w.id} name={WEAPONS[w.id].icon} color={WEAPONS[w.id].color2} size={36} level={w.level} />
-              ))}
+          {/* Top-right: framed minimap */}
+          <div className="absolute right-2 top-2 h-[118px] w-[118px] rounded-[3px] border-2 border-[#7c8494] bg-[#0c0f14] shadow-[0_3px_12px_rgba(0,0,0,.7)] sm:h-[136px] sm:w-[136px]">
+            <div className="absolute inset-[3px] overflow-hidden rounded-[2px] bg-[#1c2416]">
+              <div className="absolute inset-0 opacity-30" style={{ backgroundImage: 'radial-gradient(circle at 30% 40%, #2e3c22 0%, transparent 55%), radial-gradient(circle at 75% 70%, #2a3620 0%, transparent 50%)' }} />
+              {hud.minimap.map((b, i) => {
+                const player = hud.minimap[0];
+                const R = 660;
+                const dx = (b.x - player.x) / R, dy = (b.y - player.y) / R;
+                if (Math.abs(dx) > 1.02 || Math.abs(dy) > 1.02) return null;
+                const left = 50 + dx * 50, top = 50 + dy * 50;
+                if (b.kind === 'player') {
+                  return <div key={i} className="absolute h-[6px] w-[6px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_6px_#fff]" style={{ left: left + '%', top: top + '%' }} />;
+                }
+                const cls = b.kind === 'boss'
+                  ? 'h-[8px] w-[8px] rounded-full bg-[#ff4a5a] shadow-[0_0_6px_#ff4a5a]'
+                  : b.kind === 'elite'
+                    ? 'h-[5px] w-[5px] rounded-full bg-[#ff9a2e] shadow-[0_0_5px_#ff9a2e]'
+                    : 'h-[3.5px] w-[3.5px] rounded-full bg-[#ffe27a]';
+                return <div key={i} className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full ${cls}`} style={{ left: left + '%', top: top + '%' }} />;
+              })}
             </div>
-            <div className="flex flex-wrap justify-end gap-1.5">
-              {hud.passives.map((p) => (
-                <IconTile key={p.id} name={PASSIVES[p.id].icon} color={PASSIVES[p.id].color} size={30} level={p.level} max={PASSIVES[p.id].max} />
-              ))}
-            </div>
+            <div className="absolute inset-x-0 bottom-0 truncate bg-black/70 px-1 py-[1px] text-center font-display text-[8px] font-bold tracking-wider text-[#c8d0dc]">{map.name}</div>
           </div>
 
-          {/* Pause / mute */}
-          <div className="pointer-events-auto absolute bottom-3 left-3 flex gap-2">
-            <button onClick={() => { pausedRef.current = true; setPaused(true); }} className="rounded-xl border border-white/20 bg-black/50 p-2.5 text-white hover:bg-white/15" aria-label="Pause"><Pause size={18} /></button>
-            <button onClick={toggleMute} className="rounded-xl border border-white/20 bg-black/50 p-2.5 text-white hover:bg-white/15" aria-label="Mute">{muted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button>
-          </div>
+          {/* Bottom: classic ornate RPG HUD bar */}
+          <div className="pointer-events-auto absolute inset-x-0 bottom-0 h-[104px]" style={{ background: 'linear-gradient(180deg,#2b3340 0%,#1b222c 46%,#0c1016 100%)', borderTop: '3px solid #6b7484', boxShadow: '0 -8px 24px rgba(0,0,0,.7), inset 0 1px 0 rgba(190,205,225,.25)' }}>
+            {/* metallic bevel trim */}
+            <div className="pointer-events-none absolute inset-x-0 top-[5px] h-px bg-[#8a94a4]/50" />
+            <div className="pointer-events-none absolute inset-x-0 top-[7px] h-px bg-black/50" />
+            <div className="pointer-events-none absolute inset-y-0 left-0 w-[3px] bg-gradient-to-r from-[#8a94a4]/40 to-transparent" />
+            <div className="pointer-events-none absolute inset-y-0 right-0 w-[3px] bg-gradient-to-l from-[#8a94a4]/40 to-transparent" />
 
-          {/* Ultimate */}
-          <div className="pointer-events-auto absolute bottom-4 right-4 flex flex-col items-center sm:bottom-6 sm:right-8">
-            {/* Dash */}
-            <button
-              onClick={() => { if (gameRef.current) gameRef.current.wantDash = true; }}
-              className="mb-2 flex h-12 w-12 items-center justify-center rounded-full border-2 transition active:scale-95"
-              style={{
-                background: hud.dashCd <= 0 ? 'linear-gradient(180deg,#8a7bff,#4a35c8)' : 'rgba(20,12,40,0.85)',
-                borderColor: hud.dashCd <= 0 ? '#c6b4ff' : 'rgba(255,255,255,0.25)',
-                boxShadow: hud.dashCd <= 0 ? '0 0 18px rgba(140,110,255,0.6)' : undefined,
-              }}
-              aria-label="Dash"
-            >
-              <span className="font-display text-[11px] font-black tracking-wider text-white">
-                {hud.dashCd <= 0 ? 'SHIFT' : `${hud.dashCd.toFixed(1)}s`}
-              </span>
-            </button>
-            <button
-              onClick={() => { if (gameRef.current) gameRef.current.wantUlt = true; }}
-              className={`relative flex h-20 w-20 items-center justify-center rounded-full transition active:scale-95 sm:h-24 sm:w-24 ${ultReady ? 'animate-[ultpulse_1.2s_ease-in-out_infinite]' : ''}`}
-              style={{
-                background: ultReady
-                  ? `radial-gradient(circle at 35% 30%, ${form.palette.accent}, ${form.palette.glow} 55%, #1a1030)`
-                  : `conic-gradient(${form.palette.glow} ${ultPct * 360}deg, rgba(20,12,40,.9) 0deg)`,
-                boxShadow: ultReady ? `0 0 28px ${form.palette.glow}, 0 0 0 3px #ffffff88` : '0 0 0 3px rgba(255,255,255,.25)',
-              }}
-              aria-label="Ultimate"
-            >
-              <div className="absolute inset-[5px] flex items-center justify-center rounded-full bg-[#120a24]/90">
-                <Zap size={34} style={{ color: ultReady ? form.palette.accent : '#8b86a8', filter: ultReady ? `drop-shadow(0 0 8px ${form.palette.glow})` : undefined }} />
+            <div className="relative flex h-full items-center gap-2 px-2 sm:gap-3 sm:px-3">
+              {/* HP + SP orbs */}
+              <div className="flex shrink-0 items-center gap-1.5">
+                <Orb pct={hud.hp / hud.maxHp} color="#d8283c" glow="#ff5a6a" label="HP" value={`${Math.ceil(hud.hp)}/${Math.round(hud.maxHp)}`} />
+                <Orb pct={ultPct} color="#2466c8" glow="#5aa8ff" label="SP" value={ultReady ? 'MAX' : `${Math.ceil(hud.ultCd)}s`} />
               </div>
-            </button>
-            <div className="mt-1 rounded-md bg-black/60 px-2 py-0.5 text-center font-display text-[11px] font-bold tracking-wide text-white">
-              {hud.ultName} <span className="text-[#ffe27a]">{ultReady ? '· SPACE' : `· ${Math.ceil(hud.ultCd)}s`}</span>
+
+              {/* portrait + level */}
+              <div className="relative hidden h-[62px] w-[52px] shrink-0 rounded-[3px] border-2 border-[#5a6474] bg-[#10141c] sm:block">
+                <div className="absolute inset-[2px] overflow-hidden rounded-[2px]">
+                  <CharPreview formId={formId} size={48} scale={0.72} />
+                </div>
+                <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 rounded-[2px] border border-[#7c8494] bg-[#141a22] px-1.5 font-display text-[9px] font-black text-[#ffe27a]">LV {hud.level}</div>
+              </div>
+
+              {/* skill grid + exp bar */}
+              <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
+                <div className="flex items-center gap-1">
+                  <SkillSlot name="zap" color={form.palette.glow} size={44} cdText={ultReady ? '' : `${Math.ceil(hud.ultCd)}`} ready={ultReady} label={hud.ultName} hotkey="SPC" onClick={() => { if (gameRef.current) gameRef.current.wantUlt = true; }} />
+                  <SkillSlot name="wind" color="#8a7bff" size={44} cdText={hud.dashCd > 0 ? `${Math.ceil(hud.dashCd)}` : ''} label="Dash" hotkey="SFT" onClick={() => { if (gameRef.current) gameRef.current.wantDash = true; }} />
+                  <div className="mx-0.5 h-[38px] w-px bg-[#4a5462]" />
+                  {hud.weapons.map((w) => (
+                    <SkillSlot key={w.id} name={WEAPONS[w.id].icon} color={WEAPONS[w.id].color2} size={44} level={w.level} label={WEAPONS[w.id].name} />
+                  ))}
+                  {[...Array(Math.max(0, 8 - hud.weapons.length - 2))].map((_, i) => <EmptySlot key={'e' + i} size={44} />)}
+                </div>
+                <div className="flex items-center gap-1">
+                  {hud.passives.map((p) => (
+                    <SkillSlot key={p.id} name={PASSIVES[p.id].icon} color={PASSIVES[p.id].color} size={32} level={p.level} label={PASSIVES[p.id].name} />
+                  ))}
+                  {[...Array(Math.max(0, 10 - hud.passives.length))].map((_, i) => <EmptySlot key={'p' + i} size={32} />)}
+                </div>
+                {/* EXP bar */}
+                <div className="flex w-full max-w-[520px] items-center gap-1.5">
+                  <div className="flex-1 overflow-hidden rounded-[2px] border border-[#4a5462] bg-[#0a0d12]">
+                    <div className="h-[9px] transition-[width] duration-200" style={{ width: `${Math.min(100, (hud.xp / hud.xpNext) * 100)}%`, background: 'linear-gradient(180deg,#ffe27a,#c8901e)', boxShadow: '0 0 6px rgba(255,210,90,.5)' }} />
+                  </div>
+                  <span className="w-[46px] shrink-0 font-display text-[9px] font-bold text-[#ffd54a]">{Math.floor((hud.xp / hud.xpNext) * 100)}% EXP</span>
+                </div>
+              </div>
+
+              {/* info plaque + menu buttons */}
+              <div className="flex shrink-0 items-center gap-2">
+                <div className="hidden flex-col gap-0.5 rounded-[3px] border border-[#4a5462] bg-black/35 px-2 py-1 font-display text-[10px] font-bold leading-tight md:flex">
+                  <span className="flex items-center gap-1 text-[#ffd54a]"><Coins size={11} /> {hud.gold} z</span>
+                  <span className="flex items-center gap-1 text-slate-200"><Skull size={11} /> {hud.kills}</span>
+                  <span className="flex items-center gap-1 text-sky-200"><Backpack size={11} /> {hud.loot}</span>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <button onClick={() => { pausedRef.current = true; setPaused(true); }} className="rounded-[3px] border border-[#5a6474] bg-[#202834] px-2 py-1 font-display text-[9px] font-bold tracking-wide text-[#c8d0dc] hover:bg-[#2a3442]" aria-label="Pause">MENU</button>
+                  <button onClick={toggleMute} className="rounded-[3px] border border-[#5a6474] bg-[#202834] px-2 py-1 font-display text-[9px] font-bold tracking-wide text-[#c8d0dc] hover:bg-[#2a3442]" aria-label="Mute">{muted ? 'MUTE' : 'SND'}</button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -400,5 +414,68 @@ export function GameView({ save, formId, mapId, onEnd }: Props) {
         </div>
       )}
     </div>
+  );
+}
+
+/** Glossy liquid-filled resource orb (HP red / SP blue) — classic RPG HUD. */
+function Orb({ pct, color, glow, label, value }: { pct: number; color: string; glow: string; label: string; value: string }) {
+  const p = Math.max(0, Math.min(1, pct));
+  return (
+    <div className="relative h-[58px] w-[58px] shrink-0 sm:h-[66px] sm:w-[66px]">
+      <div className="absolute inset-0 rounded-full" style={{ boxShadow: `0 0 ${8 + p * 12}px ${glow}${p > 0.15 ? '77' : '22'}` }} />
+      <div className="absolute inset-[2px] overflow-hidden rounded-full border-2 border-[#5a6474] bg-[#0e1218] shadow-[inset_0_0_12px_rgba(0,0,0,.9)]">
+        <div
+          className="absolute inset-x-0 bottom-0 transition-[height] duration-200"
+          style={{ height: `${p * 100}%`, background: `linear-gradient(180deg, ${glow}, ${color} 55%, ${color})`, boxShadow: `0 0 10px ${color}` }}
+        >
+          <div className="absolute inset-x-0 top-0 h-[3px] bg-white/40" />
+        </div>
+        <div className="absolute left-2.5 top-1.5 h-2.5 w-5 rounded-full bg-white/25 blur-[2px]" />
+      </div>
+      <div className="absolute inset-x-0 top-1 text-center font-display text-[8px] font-black tracking-[0.15em] text-white/85 drop-shadow-[0_1px_2px_rgba(0,0,0,.9)]">{label}</div>
+      <div className="absolute inset-x-0 bottom-0.5 text-center font-display text-[8px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,.9)]">{value}</div>
+    </div>
+  );
+}
+
+/** Square beveled skill slot with cooldown number — classic hotbar look. */
+function SkillSlot({ name, color, size = 44, cdText = '', ready = false, level, label, hotkey, onClick }: {
+  name: string; color: string; size?: number; cdText?: string; ready?: boolean; level?: number; label?: string; hotkey?: string; onClick?: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={!onClick}
+      title={label}
+      className={`relative shrink-0 rounded-[3px] border transition active:scale-95 ${onClick ? 'cursor-pointer' : 'cursor-default'}`}
+      style={{
+        width: size, height: size,
+        borderColor: ready ? '#ffd54a' : '#5a6474',
+        background: 'linear-gradient(180deg,#141a24,#0b0f16)',
+        boxShadow: ready ? '0 0 10px rgba(255,213,74,.55), inset 0 0 6px rgba(0,0,0,.8)' : 'inset 0 1px 0 rgba(170,190,215,.18), inset 0 0 6px rgba(0,0,0,.8)',
+      }}
+    >
+      <div className="absolute inset-[2px] flex items-center justify-center overflow-hidden rounded-[2px]">
+        <IconTile name={name} color={color} size={size - 10} level={level} />
+      </div>
+      {cdText && <div className="absolute inset-0 flex items-center justify-center rounded-[3px] bg-black/60 font-display text-[13px] font-black text-white/95 drop-shadow">{cdText}</div>}
+      {hotkey && <div className="absolute bottom-0 right-[2px] font-display text-[7px] font-bold text-white/60">{hotkey}</div>}
+      {level !== undefined && <div className="absolute bottom-0 left-[2px] font-display text-[7px] font-black text-[#ffe27a]">{level}</div>}
+    </button>
+  );
+}
+
+/** Empty dark slot to fill out the hotbar grid. */
+function EmptySlot({ size = 44 }: { size?: number }) {
+  return (
+    <div
+      className="shrink-0 rounded-[3px] border"
+      style={{
+        width: size, height: size,
+        borderColor: '#3a4452',
+        background: 'linear-gradient(180deg,#0e1218,#090c11)',
+        boxShadow: 'inset 0 1px 0 rgba(140,160,185,.1), inset 0 0 6px rgba(0,0,0,.8)',
+      }}
+    />
   );
 }

@@ -176,39 +176,6 @@ export function getBgTile(themeId = 'forest'): HTMLCanvasElement {
       g.restore();
     });
   }
-  // faint 2:1 iso tile seams — classic tiled-MMO ground structure
-  {
-    const TW = 128, TH = 64;
-    const seam = darken(theme.base, 0.28);
-    const lit = lighten(theme.base, 0.14);
-    for (let row = -1; row <= TILE / TH + 1; row++) {
-      for (let col = -1; col <= TILE / TW + 1; col++) {
-        const cx = col * TW + ((row % 2 + 2) % 2 ? TW / 2 : 0);
-        const cy = row * TH;
-        // occasional lighter tile
-        if (hash2(col * 3.1, row * 7.7, 11) > 0.72) {
-          g.beginPath();
-          g.moveTo(cx, cy - TH / 2);
-          g.lineTo(cx + TW / 2, cy);
-          g.lineTo(cx, cy + TH / 2);
-          g.lineTo(cx - TW / 2, cy);
-          g.closePath();
-          g.fillStyle = rgba(lit, 0.13);
-          g.fill();
-        }
-        // seams
-        g.beginPath();
-        g.moveTo(cx, cy - TH / 2);
-        g.lineTo(cx + TW / 2, cy);
-        g.moveTo(cx, cy - TH / 2);
-        g.lineTo(cx - TW / 2, cy);
-        g.strokeStyle = rgba(seam, 0.5);
-        g.lineWidth = 1.2;
-        g.stroke();
-      }
-    }
-  }
-
   // detail blades (grass / snow streaks / ash needles / moss)
   for (let i = 0; i < 2600; i++) {
     const x = rnd() * TILE, y = rnd() * TILE;
@@ -376,7 +343,7 @@ export interface PropSprite {
   glowY?: number;
   glowR?: number;
 }
-export const PROP_IDS = ['pine', 'pine2', 'dead', 'tomb', 'tomb2', 'rock', 'bush', 'mush', 'bones', 'brazier', 'crystal'] as const;
+export const PROP_IDS = ['pine', 'pine2', 'dead', 'tomb', 'tomb2', 'rock', 'bush', 'mush', 'bones', 'brazier', 'crystal', 'cliffs'] as const;
 export type PropId = (typeof PROP_IDS)[number];
 export const props: Record<string, PropSprite> = {};
 
@@ -433,6 +400,66 @@ export function buildProps() {
   if (props.pine) return;
   props.pine = propCanvas(80, 120, 40, 110, (g) => pineTree(g, 1, 0.1));
   props.pine2 = propCanvas(64, 100, 32, 92, (g) => pineTree(g, 0.82, 0.7));
+  props.cliffs = propCanvas(180, 150, 90, 132, (g) => {
+    softShadow(g, 82, 18, 0.42);
+    // chunky rock mass: irregular silhouette, strata, grassy top edge
+    const rock = (cx: number, baseY: number, w: number, h: number) => {
+      const hw = w / 2;
+      g.beginPath();
+      g.moveTo(cx - hw, baseY);
+      g.lineTo(cx - hw * 0.92, baseY - h * 0.55);
+      g.lineTo(cx - hw * 0.55, baseY - h * 0.88);
+      g.lineTo(cx - hw * 0.12, baseY - h);
+      g.lineTo(cx + hw * 0.42, baseY - h * 0.92);
+      g.lineTo(cx + hw * 0.86, baseY - h * 0.6);
+      g.lineTo(cx + hw, baseY);
+      g.closePath();
+      shape(g, lg(g, cx - hw, baseY - h, cx + hw, baseY, '#a08e72', '#5c4c38'), 2);
+      // vertical strata
+      g.strokeStyle = 'rgba(58,46,32,0.55)';
+      g.lineWidth = 1.8;
+      for (let k = -2; k <= 2; k++) {
+        g.beginPath();
+        g.moveTo(cx + k * hw * 0.32, baseY - h * (0.62 + 0.2 * Math.abs(k) * 0.4));
+        g.lineTo(cx + k * hw * 0.38, baseY - 4);
+        g.stroke();
+      }
+      // lighter top face
+      g.beginPath();
+      g.moveTo(cx - hw * 0.55, baseY - h * 0.88);
+      g.lineTo(cx - hw * 0.12, baseY - h);
+      g.lineTo(cx + hw * 0.42, baseY - h * 0.92);
+      g.lineTo(cx + hw * 0.2, baseY - h * 0.78);
+      g.lineTo(cx - hw * 0.3, baseY - h * 0.76);
+      g.closePath();
+      shape(g, lg(g, cx, baseY - h, cx, baseY - h * 0.76, '#b8a68a', '#93815f'), 1.5);
+      // grass rim on top edge
+      g.strokeStyle = '#4c7238';
+      g.lineWidth = 5;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(cx - hw * 0.55, baseY - h * 0.88);
+      g.lineTo(cx - hw * 0.12, baseY - h * 0.98);
+      g.lineTo(cx + hw * 0.42, baseY - h * 0.9);
+      g.stroke();
+      g.lineCap = 'butt';
+      g.strokeStyle = 'rgba(122,166,84,0.7)';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(cx - hw * 0.5, baseY - h * 0.9);
+      g.lineTo(cx - hw * 0.12, baseY - h);
+      g.lineTo(cx + hw * 0.38, baseY - h * 0.92);
+      g.stroke();
+    };
+    rock(-38, -6, 62, 78);
+    rock(30, -2, 78, 100);
+    rock(66, -8, 44, 54);
+    // rubble
+    for (const [rx, ry, rs] of [[-66, -6, 10], [8, -12, 8], [72, -4, 11]] as [number, number, number][]) {
+      rr(g, rx - rs, ry - rs * 0.7, rs * 2, rs * 1.4, 3);
+      shape(g, lg(g, rx, ry - rs, rx, ry + rs * 0.5, '#8e8068', '#5c5240'), 1.4);
+    }
+  });
   props.dead = propCanvas(70, 90, 35, 82, (g) => {
     softShadow(g, 20, 6, 0.35);
     g.strokeStyle = OUT;
