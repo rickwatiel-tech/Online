@@ -412,6 +412,10 @@ function drawPickup(ctx: Ctx, p: Pickup, now: number) {
       ctx.fillRect(p.x - 1.2, y - 110, 2.4, 110);
     }
     drawGlow(ctx, col, p.x, y, 26 + it.rarity * 7, 0.6 + Math.sin(now * 4) * 0.1);
+    if (it.rarity >= 4) {
+      // Uniques radiate glowing gold
+      drawGlow(ctx, '#fff6d8', p.x, y, 38 + Math.sin(now * 6) * 8, 0.32 + Math.sin(now * 6) * 0.08);
+    }
     if (it.rarity >= 3) {
       for (let i = 0; i < 4; i++) {
         const a = now * 1.8 + i * 1.57;

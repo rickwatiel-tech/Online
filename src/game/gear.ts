@@ -111,11 +111,11 @@ export interface RarityInfo {
   scrap: number;
 }
 export const RARITIES: RarityInfo[] = [
-  { name: 'Common', color: '#c8ccd8', mult: 1, affixes: [0, 1], weight: 62, scrap: 1 },
+  { name: 'Common', color: '#f2f4f8', mult: 1, affixes: [0, 1], weight: 62, scrap: 1 },
   { name: 'Rare', color: '#4cb4ff', mult: 1.55, affixes: [1, 2], weight: 24, scrap: 5 },
   { name: 'Epic', color: '#c070ff', mult: 2.1, affixes: [2, 3], weight: 8.5, scrap: 14 },
   { name: 'Legendary', color: '#ffa01e', mult: 2.9, affixes: [3, 4], weight: 1.3, scrap: 45 },
-  { name: 'Unique', color: '#ff4d6d', mult: 3.8, affixes: [4, 4], weight: 0.22, scrap: 130 },
+  { name: 'Unique', color: '#ffd34d', mult: 3.8, affixes: [4, 4], weight: 0.22, scrap: 130 },
 ];
 
 export const MAX_ITEM_LEVEL = 10;
