@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, Coins, Map as MapIcon, Recycle, ScrollText, Sparkles, User, Volume2, VolumeX, X } from 'lucide-react';
-import { CLASSES, ENEMIES, FORMS } from '../game/data';
+import { FORMS } from '../game/data';
 import { SaveData } from '../game/meta';
 import { MAPS, MAP_ORDER, MapDef, mapMods } from '../game/maps';
 import { Town, TownNpc } from '../game/town';
 import { initAudio, sfx } from '../game/audio';
 import { CharPreview } from './CharPreview';
-import { Btn, Stars, fmtTime } from './kit';
+import { Btn, Panel, Stars, fmtTime } from './kit';
 
 interface Props {
   save: SaveData;
@@ -20,7 +20,7 @@ interface Props {
   onToggleMute: () => void;
 }
 
-// ---------------------------------------------------------------- preparation screen
+// ---------------------------------------------------------------- map select
 function MapCard({ map, stats, selected, firstClear, onPick }: {
   map: MapDef;
   stats: { wins: number; bestTime: number; bestKills: number };
@@ -32,37 +32,38 @@ function MapCard({ map, stats, selected, firstClear, onPick }: {
   return (
     <button
       onClick={() => { sfx('click'); onPick(); }}
-      className={`group relative flex flex-col gap-2 overflow-hidden rounded-xl border p-3 text-left transition hover:-translate-y-0.5 ${selected ? 'bg-[#fff8e8]' : 'bg-white'}`}
+      className={`group relative flex flex-col gap-2.5 overflow-hidden rounded-2xl border p-4 text-left transition hover:-translate-y-1 hover:brightness-110 ${selected ? 'bg-gradient-to-b from-[#2c2054] to-[#140c2c]' : 'bg-gradient-to-b from-[#221a40] to-[#100a22]'}`}
       style={{
-        borderColor: selected ? '#d8a838' : '#e2dcd0',
-        boxShadow: selected ? '0 4px 14px rgba(216,168,56,.28)' : '0 1px 4px rgba(60,50,30,.08)',
+        borderColor: selected ? map.accent : 'rgba(255,255,255,0.14)',
+        boxShadow: selected ? `0 0 26px ${map.accent}55, inset 0 1px 0 ${map.accent}66` : undefined,
       }}
     >
+      <div className="absolute inset-x-0 top-0 h-1" style={{ background: `linear-gradient(90deg, transparent, ${map.accent}, transparent)` }} />
       <div className="flex items-start justify-between gap-2">
         <div>
-          <div className="font-display text-sm font-black text-[#2c261c]">{map.name}</div>
-          <div className="text-[10px] italic text-[#8a7c64]">{map.tag}</div>
+          <div className="font-display text-base font-bold text-white">{map.name}</div>
+          <div className="text-[11px] italic text-slate-400">{map.tag}</div>
         </div>
         <div className="flex flex-col items-end gap-1">
-          <Stars n={map.danger} max={4} size={11} />
+          <Stars n={map.danger} max={4} size={12} />
           {firstClear && (
-            <span className="rounded bg-[#e85028] px-1.5 py-0.5 text-[9px] font-black text-white shadow">FIRST CLEAR +400</span>
+            <span className="rounded-md bg-[#ffd54a] px-1.5 py-0.5 text-[9px] font-black text-[#3a2400] shadow">FIRST CLEAR +400</span>
           )}
         </div>
       </div>
-      <p className="text-[11px] leading-snug text-[#6c604c]">{map.desc}</p>
-      <div className="flex flex-wrap gap-1">
+      <p className="text-xs leading-snug text-slate-300">{map.desc}</p>
+      <div className="flex flex-wrap gap-1.5">
         {mods.map((m) => (
-          <span key={m} className="rounded-full border border-[#e2dcd0] bg-[#f6f2e8] px-1.5 py-0.5 text-[9px] font-bold text-[#7c6c4c]">{m}</span>
+          <span key={m} className="rounded-full px-2 py-0.5 text-[10px] font-bold" style={{ background: map.accent + '22', color: map.accent, border: `1px solid ${map.accent}55` }}>{m}</span>
         ))}
       </div>
-      <div className="mt-auto flex items-center gap-2.5 border-t border-[#eee8dc] pt-1.5 text-[9px] text-[#8a7c64]">
-        <span>Victories <b className="text-[#2c261c]">{stats.wins}</b></span>
-        <span>Best <b className="text-[#2c261c]">{stats.bestTime > 0 ? fmtTime(stats.bestTime) : '—'}</b></span>
-        <span>Slain <b className="text-[#2c261c]">{stats.bestKills || '—'}</b></span>
+      <div className="mt-auto flex items-center gap-3 border-t border-white/10 pt-2 text-[10px] text-slate-400">
+        <span>Victories <b className="text-white">{stats.wins}</b></span>
+        <span>Best <b className="text-white">{stats.bestTime > 0 ? fmtTime(stats.bestTime) : '—'}</b></span>
+        <span>Slain <b className="text-white">{stats.bestKills || '—'}</b></span>
       </div>
       {selected && (
-        <div className="absolute right-2 top-2 rounded-full bg-[#d8a838] px-2 py-0.5 text-[9px] font-black text-white">SELECTED</div>
+        <div className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full px-2 py-1 text-[10px] font-black" style={{ background: map.accent, color: '#12081e' }}>SELECTED</div>
       )}
     </button>
   );
@@ -76,73 +77,44 @@ function MapSelect({ save, onClose, onEmbark }: {
   const [pick, setPick] = useState(save.selectedMap);
   const map = MAPS[pick] ?? MAPS.forest;
   const form = FORMS[save.selected];
-  const finalBoss = ENEMIES[map.bosses[map.bosses.length - 1][1]];
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center overflow-y-auto bg-black/60 p-4 backdrop-blur-sm">
-      <div className="relative my-auto w-full max-w-3xl overflow-hidden rounded-2xl border border-[#d8d2c6] bg-[#f6f4ef] shadow-[0_18px_50px_rgba(0,0,0,.5)]">
-        {/* header */}
-        <div className="flex items-center justify-between border-b border-[#e4ddd0] px-5 py-3">
+    <div className="fixed inset-0 z-40 flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm">
+      <Panel className="relative my-auto w-full max-w-3xl p-5">
+        <button onClick={onClose} className="absolute right-3 top-3 rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white" aria-label="Close"><X size={18} /></button>
+        <div className="mb-1 flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ background: map.accent + '26', border: `1px solid ${map.accent}66` }}>
+            <MapIcon size={20} style={{ color: map.accent }} />
+          </span>
           <div>
-            <div className="font-display text-lg font-black tracking-wide text-[#2c261c]">Preparation</div>
-            <div className="text-xs text-[#8a7c64]">{form.name} · {map.name}</div>
-          </div>
-          <button onClick={onClose} className="rounded-lg p-1.5 text-[#a89878] hover:bg-[#e8e2d4] hover:text-[#2c261c]" aria-label="Close"><X size={18} /></button>
-        </div>
-
-        <div className="grid gap-4 p-5 sm:grid-cols-[210px_1fr]">
-          {/* character card */}
-          <div className="rounded-xl border border-[#e2dcd0] bg-white p-4 text-center shadow-sm">
-            <div className="mx-auto mb-2 h-[120px] w-[92px] overflow-hidden rounded-lg border border-[#e8e2d4] bg-[#f0ece2]">
-              <CharPreview formId={save.selected} size={116} scale={1.25} />
-            </div>
-            <div className="font-display text-base font-black text-[#2c261c]">{form.name}</div>
-            <div className="text-[11px] text-[#8a7c64]">{CLASSES[form.cls].name}</div>
-            <div className="mx-auto mt-1.5 w-fit rounded-full bg-[#e85028] px-2.5 py-0.5 text-[10px] font-black text-white">CLASS LEVEL {50 + (save.classes[form.cls]?.rebirths ?? 0) * 10}</div>
-            <div className="mt-3 rounded-lg bg-[#f6f2e8] p-2 text-left">
-              <div className="text-[9px] font-bold uppercase tracking-wider text-[#a89878]">Ultimate art</div>
-              <div className="text-[11px] font-bold text-[#2c261c]">{CLASSES[form.cls].ult.name}</div>
-              <div className="mt-1.5 text-[9px] font-bold uppercase tracking-wider text-[#a89878]">Form</div>
-              <div className="text-[11px] text-[#6c604c]">{form.title}</div>
-            </div>
-          </div>
-
-          {/* destinations */}
-          <div>
-            <div className="text-[10px] font-bold uppercase tracking-wider text-[#8a7c64]">Destination</div>
-            <div className="mt-2 grid gap-2.5 sm:grid-cols-2">
-              {MAP_ORDER.map((id) => (
-                <MapCard
-                  key={id}
-                  map={MAPS[id]}
-                  stats={save.mapStats[id] ?? { wins: 0, bestTime: 0, bestKills: 0 }}
-                  selected={pick === id}
-                  firstClear={(save.mapStats[id]?.wins ?? 0) === 0}
-                  onPick={() => setPick(id)}
-                />
-              ))}
-            </div>
+            <div className="font-display text-2xl font-black tracking-[0.16em] text-[#ffe9a0]">CHOOSE YOUR PATH</div>
+            <div className="text-xs text-slate-400">The waystones answer to Elowen alone. Where shall she send you?</div>
           </div>
         </div>
-
-        {/* destination summary + actions */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e4ddd0] bg-white/70 px-5 py-3.5">
-          <div>
-            <div className="text-[9px] font-bold uppercase tracking-wider text-[#a89878]">Destination</div>
-            <div className="font-display text-sm font-black text-[#2c261c]">{map.name} · MVP: {finalBoss.name}</div>
-            <div className="mt-0.5 flex items-center gap-2">
-              <span className="rounded bg-[#e85028] px-1.5 py-0.5 text-[9px] font-black text-white">DANGER {map.danger}</span>
-              {(save.mapStats[pick]?.wins ?? 0) > 0 && <span className="rounded bg-[#3c9c50] px-1.5 py-0.5 text-[9px] font-black text-white">QUEST DONE</span>}
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {MAP_ORDER.map((id) => (
+            <MapCard
+              key={id}
+              map={MAPS[id]}
+              stats={save.mapStats[id] ?? { wins: 0, bestTime: 0, bestKills: 0 }}
+              selected={pick === id}
+              firstClear={(save.mapStats[id]?.wins ?? 0) === 0}
+              onPick={() => setPick(id)}
+            />
+          ))}
+        </div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-black/30 p-3 ring-1 ring-white/10">
+          <div className="flex items-center gap-2.5">
+            <CharPreview formId={save.selected} size={52} scale={0.8} />
+            <div>
+              <div className="text-sm font-bold text-white">Departing as <span className="text-[#ffe9a0]">{form.name}</span></div>
+              <div className="text-[11px] text-slate-400">Change your form at the Class Hall before you leave.</div>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Btn variant="ghost" onClick={onClose}>Back</Btn>
-            <Btn size="lg" onClick={() => onEmbark(pick)}>
-              <Sparkles size={17} /> To adventure!
-            </Btn>
-          </div>
+          <Btn size="lg" onClick={() => onEmbark(pick)}>
+            <Sparkles size={18} /> Embark — {map.name}
+          </Btn>
         </div>
-        <div className="pb-2 text-center text-[10px] text-[#a89878]">Enter: adventure · Esc: back</div>
-      </div>
+      </Panel>
     </div>
   );
 }
