@@ -1,0 +1,160 @@
+import { useCallback, useRef, useState } from 'react';
+import { RunResult, RunReward, SaveData, applyRun, loadSave, setActiveUser, writeSave } from './game/meta';
+import { accountExists, deleteAccount, getSession, setSession } from './game/auth';
+import { initAudio, setMuted } from './game/audio';
+import { GameView } from './ui/GameView';
+import { Hall } from './ui/Hall';
+import { Armory } from './ui/Armory';
+import { AuthScreen } from './ui/Auth';
+import { AccountModal } from './ui/Account';
+import { ResultScreen, ShopScreen, TitleScreen } from './ui/Screens';
+
+type Screen = 'title' | 'hall' | 'shop' | 'armory' | 'game' | 'result';
+interface Session {
+  user: string;
+  save: SaveData;
+}
+
+function initSession(): Session | null {
+  const u = getSession();
+  if (!u) return null;
+  if (u !== 'guest' && !accountExists(u)) {
+    setSession(null);
+    return null;
+  }
+  setActiveUser(u);
+  const save = loadSave(u);
+  setMuted(save.muted);
+  return { user: u, save };
+}
+
+export default function App() {
+  const [session, setSessionState] = useState<Session | null>(initSession);
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+  const [screen, setScreen] = useState<Screen>('title');
+  const [formId, setFormId] = useState(session?.save.selected ?? 'squire');
+  const [runKey, setRunKey] = useState(0);
+  const [outcome, setOutcome] = useState<{ result: RunResult; reward: RunReward } | null>(null);
+  const [showAccount, setShowAccount] = useState(false);
+
+  const commit = useCallback((s: Session | null) => {
+    sessionRef.current = s;
+    setSessionState(s);
+  }, []);
+
+  const mutate = useCallback(
+    <T,>(fn: (s: SaveData) => T): T => {
+      const cur = sessionRef.current!;
+      const next: SaveData = JSON.parse(JSON.stringify(cur.save));
+      const r = fn(next);
+      writeSave(next);
+      commit({ ...cur, save: next });
+      return r;
+    },
+    [commit],
+  );
+
+  const enter = (user: string) => {
+    setActiveUser(user);
+    setSession(user);
+    const save = loadSave(user);
+    setMuted(save.muted);
+    initAudio();
+    setFormId(save.selected);
+    setScreen('title');
+    commit({ user, save });
+  };
+
+  const logout = () => {
+    setSession(null);
+    setShowAccount(false);
+    setOutcome(null);
+    setScreen('title');
+    commit(null);
+  };
+
+  const replaceSave = (s: SaveData) => {
+    const cur = sessionRef.current!;
+    writeSave(s);
+    setMuted(s.muted);
+    commit({ ...cur, save: s });
+    setFormId(s.selected);
+  };
+
+  const startRun = (id: string) => {
+    initAudio();
+    setFormId(id);
+    setRunKey((k) => k + 1);
+    setScreen('game');
+  };
+
+  const handleEnd = useCallback(
+    (result: RunResult) => {
+      const reward = mutate((s) => applyRun(s, result));
+      setOutcome({ result, reward });
+      setScreen('result');
+    },
+    [mutate],
+  );
+
+  const toggleMute = () => {
+    initAudio();
+    mutate((s) => {
+      s.muted = !s.muted;
+      setMuted(s.muted);
+    });
+  };
+
+  if (!session) {
+    return (
+      <div className="h-full w-full overflow-hidden bg-[#07040f]">
+        <AuthScreen onEnter={enter} />
+      </div>
+    );
+  }
+  const { save, user } = session;
+
+  return (
+    <div className="h-full w-full overflow-hidden bg-[#07040f]">
+      {screen === 'title' && (
+        <TitleScreen
+          save={save}
+          user={user}
+          onQuick={() => startRun(save.selected)}
+          onHall={() => { initAudio(); setScreen('hall'); }}
+          onShop={() => { initAudio(); setScreen('shop'); }}
+          onArmory={() => { initAudio(); setScreen('armory'); }}
+          onAccount={() => { initAudio(); setShowAccount(true); }}
+          onToggleMute={toggleMute}
+        />
+      )}
+      {screen === 'hall' && <Hall save={save} mutate={mutate} onPlay={startRun} onBack={() => setScreen('title')} onArmory={() => setScreen('armory')} />}
+      {screen === 'shop' && <ShopScreen save={save} mutate={mutate} onBack={() => setScreen('title')} />}
+      {screen === 'armory' && <Armory save={save} mutate={mutate} onBack={() => setScreen('title')} />}
+      {screen === 'game' && <GameView key={runKey} save={save} formId={formId} onEnd={handleEnd} />}
+      {screen === 'result' && outcome && (
+        <ResultScreen
+          save={save}
+          result={outcome.result}
+          reward={outcome.reward}
+          onRetry={() => startRun(outcome.result.formId)}
+          onHall={() => setScreen('hall')}
+          onTitle={() => setScreen('title')}
+          onArmory={() => setScreen('armory')}
+        />
+      )}
+      {showAccount && (
+        <AccountModal
+          user={user}
+          save={save}
+          onClose={() => setShowAccount(false)}
+          onLogout={logout}
+          onDelete={() => { deleteAccount(user); logout(); }}
+          onImport={replaceSave}
+          onToggleMute={toggleMute}
+        />
+      )}
+    </div>
+  );
+}
