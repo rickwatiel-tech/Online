@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import {
-  ArrowLeft, Backpack, CircleHelp, Coins, Crown, Home, Play, Recycle, RotateCcw, Skull, Sparkles, Timer, Trophy, User, Volume2, VolumeX, X,
+  ArrowLeft, Backpack, CircleHelp, Coins, Crown, Home, MapPin, Play, Recycle, RotateCcw, Skull, Sparkles, Timer, Trophy, User, Volume2, VolumeX, X,
 } from 'lucide-react';
 import { CLASSES, FORMS, MAX_RANK, MAX_RANK_XP, SHOP, rankCost, rankFromXp, rankXp, shopCost } from '../game/data';
+import { FIRST_CLEAR_GOLD, MAPS, mapDef } from '../game/maps';
 import { RunResult, RunReward, SaveData, buyShop, formProgress, rebirthAction, isUnlocked } from '../game/meta';
 import { sfx } from '../game/audio';
 import { Backdrop } from './Backdrop';
@@ -14,13 +15,16 @@ import { Bar, Btn, Panel, Stars, fmtTime } from './kit';
 // ---------------------------------------------------------------- How to play
 function HowTo({ onClose }: { onClose: () => void }) {
   const rows: [string, string][] = [
+    ['Town', 'You start in Havenfall Town. Walk up to an NPC and press E (or tap Talk) to interact with them.'],
+    ['Maps', 'Talk to Wayfinder Elowen by the gate to choose which map to play — harder maps pay more gold and class XP, and each map has a first-clear bonus.'],
     ['Move', 'WASD / arrow keys, or drag on touch screens. Your weapons fire automatically.'],
+    ['Dash', 'Press Shift (or the Dash button) to surge forward with brief invulnerability. Great for escaping crowds.'],
     ['Level up', 'Collect glowing gems to level up and choose weapons and passives (press 1 / 2 / 3).'],
     ['Ultimate', 'Press Space (or tap the big button) to unleash your class ultimate when it is charged.'],
     ['Gear', 'Monsters drop equipment. Elites and bosses drop better rarities. Everything you collect is kept after the run.'],
     ['Armory', 'Equip gear per class and upgrade it with gold and scrap (salvage spare items for scrap).'],
     ['Rebirth', 'Master a class to Rank 10, then be reborn into one of two advanced forms with a new perk and signature skill.'],
-    ['Win', 'Survive until 10:00 and slay the Reaper. Bosses appear at 3:00, 6:00 and 9:00.'],
+    ['Win', 'Survive until 10:00 and slay the Reaper. Bosses appear along the way — watch the skies for hazards, too.'],
   ];
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm">
@@ -43,11 +47,12 @@ function HowTo({ onClose }: { onClose: () => void }) {
 
 // ---------------------------------------------------------------- Title
 export function TitleScreen({
-  save, user, onQuick, onHall, onShop, onArmory, onAccount, onToggleMute,
+  save, user, onTown, onHall, onShop, onArmory, onAccount, onToggleMute,
 }: {
-  save: SaveData; user: string; onQuick: () => void; onHall: () => void; onShop: () => void; onArmory: () => void; onAccount: () => void; onToggleMute: () => void;
+  save: SaveData; user: string; onTown: () => void; onHall: () => void; onShop: () => void; onArmory: () => void; onAccount: () => void; onToggleMute: () => void;
 }) {
   const form = FORMS[save.selected];
+  const dest = MAPS[save.selectedMap] ?? MAPS.forest;
   const [help, setHelp] = useState(false);
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#07040f]">
@@ -85,9 +90,14 @@ export function TitleScreen({
           Survive the endless night. Master your class, then be <b className="text-[#ffe9a0]">reborn</b> into a legend — and forge it with the gear you plunder.
         </p>
         <div className="flex w-full max-w-sm animate-[fadeup_1.2s_ease-out] flex-col gap-3">
-          <Btn size="lg" onClick={onQuick}>
-            <Play size={20} /> Quick Start — {form.name}
+          <Btn size="lg" onClick={onTown}>
+            <Play size={20} /> Enter Town — {form.name}
           </Btn>
+          <div className="flex items-center justify-center gap-2 text-xs text-slate-300">
+            <MapPin size={13} style={{ color: dest.accent }} />
+            Destination: <b style={{ color: dest.accent }}>{dest.name}</b>
+            <span className="text-slate-500">· talk to the Wayfinder to change</span>
+          </div>
           <Btn variant="violet" size="lg" onClick={onHall}>
             <Sparkles size={18} /> Class Hall & Rebirth
           </Btn>
@@ -110,7 +120,7 @@ export function TitleScreen({
           <span className="flex items-center gap-1"><Skull size={13} /> Slain {save.totalKills}</span>
           <span>Runs {save.runs}</span>
         </div>
-        <div className="text-[11px] text-slate-500">Move: WASD / Arrows / drag · Ultimate: Space · Pause: Esc · Weapons fire automatically</div>
+        <div className="text-[11px] text-slate-500">Move: WASD / Arrows / drag · Ultimate: Space · Dash: Shift · Pause: Esc · Weapons fire automatically</div>
       </div>
       {help && <HowTo onClose={() => setHelp(false)} />}
     </div>
@@ -169,9 +179,10 @@ export function ShopScreen({ save, mutate, onBack }: { save: SaveData; mutate: <
 
 // ---------------------------------------------------------------- Result
 export function ResultScreen({
-  save, result, reward, onRetry, onHall, onTitle, onArmory,
-}: { save: SaveData; result: RunResult; reward: RunReward; onRetry: () => void; onHall: () => void; onTitle: () => void; onArmory: () => void }) {
+  save, result, reward, onRetry, onHall, onTitle, onArmory, onTown,
+}: { save: SaveData; result: RunResult; reward: RunReward; onRetry: () => void; onHall: () => void; onTitle: () => void; onArmory: () => void; onTown: () => void }) {
   const form = FORMS[result.formId];
+  const map = mapDef(result.mapId);
   const prog = formProgress(save, result.formId);
   const rank = rankFromXp(prog.xp);
   const maxed = prog.xp >= MAX_RANK_XP;
@@ -190,7 +201,17 @@ export function ResultScreen({
           >
             {result.win ? 'VICTORY' : 'YOU FELL'}
           </div>
-          <div className="mt-1 text-sm text-slate-300">{result.win ? 'The Reaper has been vanquished. The night is yours.' : 'Death claims another soul… but the cycle continues.'}</div>
+          <div className="mt-1 text-sm text-slate-300">{result.win ? 'The night is yours. The waystone carries you home.' : 'Death claims another soul… but the cycle continues.'}</div>
+          <div className="mt-2 flex items-center justify-center gap-2">
+            <span className="rounded-full px-3 py-1 text-[11px] font-bold" style={{ background: map.accent + '22', color: map.accent, border: `1px solid ${map.accent}55` }}>
+              {map.name}
+            </span>
+            {reward.firstClear && (
+              <span className="animate-pulse rounded-full bg-[#ffd54a] px-3 py-1 text-[11px] font-black text-[#3a2400] shadow">
+                FIRST CLEAR! +{FIRST_CLEAR_GOLD} GOLD
+              </span>
+            )}
+          </div>
         </div>
         <Panel className="w-full animate-[fadeup_.8s_ease-out] p-5">
           <div className="flex items-center gap-4">
@@ -248,11 +269,12 @@ export function ResultScreen({
           {reward.newBest && <div className="mt-3 text-center text-xs font-bold text-[#ffd54a]">New personal best time!</div>}
         </Panel>
         <div className="grid w-full animate-[fadeup_1s_ease-out] grid-cols-2 gap-2 sm:grid-cols-4">
-          <Btn onClick={onRetry}><RotateCcw size={16} /> Again</Btn>
-          <Btn variant="violet" onClick={onArmory}><Backpack size={16} /> Armory</Btn>
+          <Btn onClick={onTown}><Home size={16} /> Town</Btn>
+          <Btn variant="violet" onClick={onRetry}><RotateCcw size={16} /> Again</Btn>
           <Btn variant="violet" onClick={onHall}><Sparkles size={16} /> Hall</Btn>
-          <Btn variant="ghost" onClick={onTitle}><Home size={16} /> Title</Btn>
+          <Btn variant="ghost" onClick={onArmory}><Backpack size={16} /> Armory</Btn>
         </div>
+        <button onClick={onTitle} className="text-xs text-slate-400 underline-offset-2 hover:text-white hover:underline">Back to title</button>
         <div className="text-[11px] text-slate-500">{CLASSES[form.cls].name} line · gold {save.gold} · scrap {save.scrap}</div>
       </div>
     </div>

@@ -68,7 +68,7 @@ function noise(dur: number, vol: number, f0: number, f1: number, delay = 0, q = 
 }
 
 const MIN: Record<string, number> = {
-  hit: 45, kill: 35, gem: 55, coin: 60, slash: 90, fire: 90, zap: 90, boom: 70, arrow: 70, holy: 120, ice: 120, dagger: 70, hurt: 150, pulse: 120, thud: 120,
+  hit: 45, kill: 35, gem: 55, coin: 60, slash: 90, fire: 90, zap: 90, boom: 70, arrow: 70, holy: 120, ice: 120, dagger: 70, hurt: 150, pulse: 120, thud: 120, dash: 130, talk: 90,
 };
 
 export function sfx(name: string) {
@@ -101,6 +101,8 @@ export function sfx(name: string) {
     case 'lose': [392, 330, 262, 196].forEach((f, i) => tone(f, 0.45, 'sawtooth', 0.07, 0, i * 0.18)); break;
     case 'click': tone(520, 0.05, 'square', 0.04); break;
     case 'rebirth': [262, 330, 392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.5, 'triangle', 0.07, 0, i * 0.1)); noise(1.2, 0.18, 400, 6000); break;
+    case 'dash': noise(0.14, 0.22, 2200, 500, 0, 1.1); tone(320, 0.12, 'triangle', 0.05, 140); break;
+    case 'talk': tone(660, 0.05, 'triangle', 0.05); tone(880, 0.07, 'triangle', 0.05, 0, 0.05); break;
     default: break;
   }
 }

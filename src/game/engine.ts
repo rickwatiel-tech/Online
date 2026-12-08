@@ -15,6 +15,7 @@ import {
   weaponLevelText,
 } from './data';
 import { RunResult, SaveData, buildStats, formProgress, startWeaponLevel } from './meta';
+import { MapDef, mapDef } from './maps';
 import { sfx } from './audio';
 import { Item, RARITIES, generateItem } from './gear';
 
@@ -250,6 +251,8 @@ export interface Player {
   boost: number;
   aegisCd: number;
   dustT: number;
+  dashT: number;
+  dashCd: number;
 }
 
 export interface Choice {
@@ -282,11 +285,14 @@ export interface HudState {
   rerolls: number;
   enemies: number;
   loot: number;
+  dashCd: number;
+  dashMax: number;
 }
 
 export interface GameOptions {
   save: SaveData;
   formId: string;
+  mapId?: string;
   onHud?: (h: HudState) => void;
   onLevelUp?: (choices: Choice[]) => void;
   onEnd?: (r: RunResult) => void;
@@ -367,13 +373,17 @@ export class Game {
   zoom = 1;
   input = { x: 0, y: 0 };
   wantUlt = false;
+  wantDash = false;
+  dashMax = 2.1;
 
   ultCd = 8;
   ultMax = 40;
   boss: Enemy | null = null;
+  map: MapDef;
 
   private nextId = 1;
   private spawnT = 0.5;
+  private hazardT = 55;
   private hudT = 0;
   private events: { t: number; fn: () => void }[] = [];
   private eliteIdx = 0;
@@ -384,6 +394,7 @@ export class Game {
 
   constructor(opts: GameOptions) {
     this.opts = opts;
+    this.map = mapDef(opts.mapId);
     const save = opts.save;
     this.form = FORMS[opts.formId];
     this.cls = CLASSES[this.form.cls];
@@ -397,7 +408,7 @@ export class Game {
     this.revives = save.shop['s_revive'] || 0;
     this.player = {
       x: 0, y: 0, vx: 0, vy: 0, face: 1, aim: 0, hp: 1, maxHp: 1, iframes: 0, invuln: 0, hurt: 0,
-      walkT: 0, moving: false, cast: 0, hidden: false, boost: 0, aegisCd: 0, dustT: 0,
+      walkT: 0, moving: false, cast: 0, hidden: false, boost: 0, aegisCd: 0, dustT: 0, dashT: 0, dashCd: 0,
     };
     const sl = startWeaponLevel(this.stars);
     for (const id of this.form.start) {
@@ -414,17 +425,9 @@ export class Game {
   // ------------------------------------------------------------ setup
   private buildEvents() {
     const ev = (t: number, fn: () => void) => this.events.push({ t, fn });
-    ev(35, () => this.ring('bat', 16));
-    for (const t of [90, 170, 250, 330, 410, 490, 570]) ev(t, () => this.spawnElite());
-    ev(130, () => this.ring('slime', 14));
-    ev(150, () => this.ring('bat', 26));
-    ev(180, () => this.spawnBoss('slimeking'));
-    ev(240, () => this.ring('skeleton', 20));
-    ev(300, () => this.ring('ghost', 22));
-    ev(360, () => this.spawnBoss('colossus'));
-    ev(420, () => this.ring('imp', 20));
-    ev(480, () => this.ring('orc', 14));
-    ev(540, () => this.spawnBoss('demon'));
+    for (let t = 90; t <= 580; t += this.map.eliteEvery) ev(t, () => this.spawnElite());
+    for (const [t, type, n] of this.map.rings) ev(t, () => this.ring(type, n));
+    for (const [t, type] of this.map.bosses) ev(t, () => this.spawnBoss(type));
     ev(WIN_TIME, () => this.spawnBoss('reaper'));
     this.events.sort((a, b) => a.t - b.t);
   }
@@ -758,7 +761,29 @@ export class Game {
   }
 
   result(win: boolean): RunResult {
-    return { win, time: this.time, kills: this.kills, level: this.level, gold: this.gold, formId: this.form.id, loot: this.loot };
+    return { win, time: this.time, kills: this.kills, level: this.level, gold: Math.round(this.gold), formId: this.form.id, mapId: this.map.id, loot: this.loot };
+  }
+
+  private doDash() {
+    const P = this.player;
+    let ix = this.input.x, iy = this.input.y;
+    let m = Math.hypot(ix, iy);
+    if (m < 0.1) {
+      ix = Math.cos(P.aim);
+      iy = Math.sin(P.aim);
+      m = 1;
+    }
+    ix /= m;
+    iy /= m;
+    P.dashT = 0.17;
+    P.dashCd = this.dashMax;
+    P.iframes = Math.max(P.iframes, 0.32);
+    P.vx = ix * this.stats.speed * 3.4;
+    P.vy = iy * this.stats.speed * 3.4;
+    if (Math.abs(ix) > 0.15) P.face = ix > 0 ? 1 : -1;
+    this.addFx('ghost', P.x, P.y, 0.45, { d: { face: P.face, moving: true, t: this.time } });
+    this.burst(P.x, P.y - 14, 10, this.form.palette.glow, { speed: 170, life: 0.4, size: 4 });
+    sfx('dash');
   }
 
   gainXp(v: number) {
@@ -850,7 +875,11 @@ export class Game {
   // ------------------------------------------------------------ spawning
   private enemyMul() {
     const m = this.time / 60;
-    return { hp: 1 + 0.3 * m + 0.02 * m * m, dmg: 1 + 0.07 * m, spd: 1 + 0.015 * m };
+    return {
+      hp: this.map.hpMul * (1 + 0.3 * m + 0.02 * m * m),
+      dmg: this.map.dmgMul * (1 + 0.07 * m),
+      spd: 1 + 0.015 * m,
+    };
   }
 
   spawnEnemy(type: string, x: number, y: number, o: { elite?: boolean; hpMul?: number } = {}): Enemy {
@@ -883,15 +912,16 @@ export class Game {
     const min = t / 60;
     let total = 0;
     const cand: [EnemyDef, number][] = [];
-    for (const id of Object.keys(ENEMIES)) {
+    for (const id of Object.keys(this.map.enemies)) {
       const d = ENEMIES[id];
-      if (d.boss || t < d.from || t > d.to) continue;
-      let w = d.weight;
+      if (!d || d.boss || t < d.from || t > d.to) continue;
+      let w = this.map.enemies[id];
       if (id === 'bat') w *= Math.max(0.25, 1 - min * 0.08);
       if (id === 'slime') w *= Math.max(0.2, 1 - min * 0.09);
       total += w;
       cand.push([d, w]);
     }
+    if (cand.length === 0) return;
     let r = rand() * total;
     let chosen = cand[0][0];
     for (const [d, w] of cand) {
@@ -914,7 +944,8 @@ export class Game {
 
   private spawnElite() {
     const t = this.time;
-    const ids = Object.keys(ENEMIES).filter((id) => !ENEMIES[id].boss && ENEMIES[id].from <= t && id !== 'bat');
+    const ids = Object.keys(this.map.enemies).filter((id) => !ENEMIES[id].boss && ENEMIES[id].from <= t && id !== 'bat');
+    if (ids.length === 0) return;
     const type = ids[Math.min(ids.length - 1, Math.floor(rand() * ids.length))];
     const pos = this.spawnPos();
     this.spawnEnemy(type, pos.x, pos.y, { elite: true });
@@ -1011,6 +1042,8 @@ export class Game {
       rerolls: this.rerolls,
       enemies: this.enemies.length,
       loot: this.loot.length,
+      dashCd: Math.max(0, P.dashCd),
+      dashMax: this.dashMax,
     });
   }
 
@@ -1033,8 +1066,20 @@ export class Game {
     if (P.boost > 0) P.boost -= dt;
     const sp = this.stats.speed * (P.boost > 0 ? 1.25 : 1);
     const k = Math.min(1, dt * 14);
-    P.vx += (ix * sp - P.vx) * k;
-    P.vy += (iy * sp - P.vy) * k;
+    if (P.dashCd > 0) P.dashCd -= dt;
+    if (this.wantDash) {
+      this.wantDash = false;
+      if (P.dashCd <= 0 && !P.hidden) this.doDash();
+    }
+    if (P.dashT > 0) {
+      P.dashT -= dt;
+      P.vx *= Math.exp(-1.8 * dt);
+      P.vy *= Math.exp(-1.8 * dt);
+      if (rand() < dt * 40) this.addFx('ghost', P.x, P.y, 0.32, { d: { face: P.face, moving: true, t: this.time } });
+    } else {
+      P.vx += (ix * sp - P.vx) * k;
+      P.vy += (iy * sp - P.vy) * k;
+    }
     P.x += P.vx * dt;
     P.y += P.vy * dt;
     P.moving = Math.hypot(P.vx, P.vy) > 14;
@@ -1076,12 +1121,25 @@ export class Game {
     const min = this.time / 60;
     while (this.events.length && this.events[0].t <= this.time) this.events.shift()!.fn();
     const bossMul = this.boss ? 0.55 : 1;
-    const target = Math.min(24 + min * 24 + min * min * 0.9, 300) * bossMul;
+    const target = Math.min(24 + min * 24 + min * min * 0.9, 300) * this.map.spawnMul * bossMul;
     this.spawnT -= dt;
     if (this.spawnT <= 0 && this.enemies.length < target) {
       const batch = 1 + Math.floor(min / 2.5) + (rand() < 0.3 ? 1 : 0);
       for (let i = 0; i < batch; i++) this.spawnRandom();
       this.spawnT = Math.max(0.1, 0.6 - min * 0.04);
+    }
+    // map-themed ambient hazard volleys
+    if (this.time > 50) {
+      this.hazardT -= dt;
+      if (this.hazardT <= 0) {
+        this.hazardT = this.map.hazard.interval * rr(0.85, 1.15);
+        const P = this.player;
+        for (let i = 0; i < this.map.hazard.count; i++) {
+          const a = rand() * TAU;
+          const d = rr(30, this.viewR * 0.72);
+          this.hazard(P.x + Math.cos(a) * d, P.y + Math.sin(a) * d, rr(46, 82), rr(1.5, 2.5), this.map.hazard.dmg, this.map.hazard.color);
+        }
+      }
     }
   }
 
@@ -2557,11 +2615,13 @@ export class Game {
         this.gainXp(p.v);
         sfx('gem');
         break;
-      case 'coin':
-        this.gold += p.v;
+      case 'coin': {
+        const g = Math.round(p.v * this.map.rewardMul);
+        this.gold += g;
         sfx('coin');
-        this.text(P.x, P.y - 56, '+' + p.v + 'g', '#ffd54a', 12);
+        this.text(P.x, P.y - 56, '+' + g + 'g', '#ffd54a', 12);
         break;
+      }
       case 'heart':
         P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.3);
         this.text(P.x, P.y - 56, '+HP', '#8dff9a', 14);
@@ -2593,7 +2653,7 @@ export class Game {
       case 'chest': {
         const n = p.v;
         this.pendingChoices += n;
-        this.gold += 10 * n;
+        this.gold += Math.round(10 * n * this.map.rewardMul);
         this.addFx('pulse', P.x, P.y, 0.9, { size: 160, c1: '#ffe27a', c2: '#fff', follow: true, d: { lvl: 3 } });
         this.burst(P.x, P.y - 20, 24, '#ffd54a', { speed: 240, life: 0.8, size: 4, grav: 120 });
         this.text(P.x, P.y - 60, 'TREASURE!', '#ffd54a', 16);
@@ -2697,7 +2757,7 @@ export class Game {
     }
     while (res.length < 3) {
       if (res.length % 2 === 0) res.push({ kind: 'heal', id: 'heal', name: 'Healing Draught', desc: 'Restore 40% of your health.', level: 0, isNew: false, icon: 'heart', color: '#ff5a7a', tag: 'Boon' });
-      else res.push({ kind: 'gold', id: 'gold', name: 'Pouch of Gold', desc: 'Gain 60 gold.', level: 0, isNew: false, icon: 'coins', color: '#ffd54a', tag: 'Boon' });
+      else res.push({ kind: 'gold', id: 'gold', name: 'Pouch of Gold', desc: `Gain ${Math.round(60 * this.map.rewardMul)} gold.`, level: 0, isNew: false, icon: 'coins', color: '#ffd54a', tag: 'Boon' });
     }
     return res;
   }
@@ -2718,7 +2778,7 @@ export class Game {
     } else if (c.kind === 'heal') {
       P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.4);
     } else {
-      this.gold += 60;
+      this.gold += Math.round(60 * this.map.rewardMul);
     }
     if (this.perk === 'benediction') {
       P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.3);
