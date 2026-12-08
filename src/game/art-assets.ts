@@ -20,21 +20,21 @@ const MANIFEST: Record<string, string> = {
   mob_golem: A + 'sprites/enemy_golem.png',
   mob_imp: A + 'sprites/enemy_fire_imp.png',
   mob_spider: A + 'sprites/enemy_spider.png',
-  mob_bonespider: A + 'mobs/mob_07.png',
+  mob_bonespider: A + 'mobs/bonespider.png',
   mob_frostwolf: A + 'sprites/enemy_ice_wolf.png',
-  mob_wolf: A + 'mobs/mob_25.png',
-  mob_cultist: A + 'mobs/mob_14.png',
-  mob_orc: A + 'mobs/mob_02.png',
-  mob_shroom: A + 'mobs/mob_15.png',
-  mob_treant: A + 'mobs/mob_26.png',
+  mob_wolf: A + 'mobs/wolf.png',
+  mob_cultist: A + 'mobs/cultist.png',
+  mob_orc: A + 'mobs/orc.png',
+  mob_shroom: A + 'mobs/shroom.png',
+  mob_treant: A + 'mobs/treant.png',
   mob_snowbat: A + 'sprites/enemy_bat.png',
-  mob_iceslime: A + 'mobs/mob_10.png',
-  mob_frostshade: A + 'mobs/mob_03.png',
-  mob_yeti: A + 'mobs/mob_21.png',
-  mob_cinderhound: A + 'mobs/mob_27.png',
-  mob_magmagolem: A + 'mobs/mob_17.png',
-  mob_mummy: A + 'mobs/mob_18.png',
-  mob_gargoyle: A + 'mobs/mob_29.png',
+  mob_iceslime: A + 'mobs/iceslime.png',
+  mob_frostshade: A + 'mobs/frostshade.png',
+  mob_yeti: A + 'mobs/yeti.png',
+  mob_cinderhound: A + 'mobs/hound.png',
+  mob_magmagolem: A + 'mobs/magmagolem.png',
+  mob_mummy: A + 'mobs/mummy.png',
+  mob_gargoyle: A + 'mobs/gargoyle.png',
   // bosses
   mob_slimeking: A + 'sprites/enemy_slime.png',
   mob_colossus: A + 'bosses/boss_colossus.png',
@@ -126,6 +126,16 @@ for (const [slot, [base, has3, has2, has4, uniq]] of Object.entries(GEAR_ICONS))
   MANIFEST['gicon_' + slot + '_2'] = A + 'gear/' + (has2 ? base + '-2' : base) + '.png';
   MANIFEST['gicon_' + slot + '_3'] = A + 'gear/' + (has4 ? base + '-4' : has2 ? base + '-2' : base) + '.png';
   MANIFEST['gicon_' + slot + '_4'] = A + 'gear/' + uniq + '.png';
+}
+
+// v2 fx clips: skills.png sliced into animation frames (slice-fx.cjs)
+export const FX_CLIPS: Record<string, number> = {
+  r1: 2, r2: 5, r3: 5, r4: 6, r5: 5, r6: 3, r7: 2, r8: 3, r9: 2, r10: 5,
+  r11: 5, r12: 4, r13: 4, r14: 5, r15: 5, r16: 9, r17: 10, r18: 3, r19: 8,
+  r20: 1, r21: 1, r22: 4, r23: 4, r24: 4, r25: 5, r26: 8, r27: 21,
+};
+for (const [clip, n] of Object.entries(FX_CLIPS)) {
+  for (let i = 0; i < n; i++) MANIFEST['fx_' + clip + '_' + i] = A + 'fx2/' + clip + '_' + i + '.png';
 }
 
 const loaded: Record<string, HTMLImageElement> = {};

@@ -249,6 +249,7 @@ export interface Player {
   vx: number;
   vy: number;
   face: number;
+  faceSm: number;
   aim: number;
   hp: number;
   maxHp: number;
@@ -420,7 +421,7 @@ export class Game {
     this.rerolls = save.shop['s_reroll'] || 0;
     this.revives = save.shop['s_revive'] || 0;
     this.player = {
-      x: 0, y: 0, vx: 0, vy: 0, face: 1, aim: 0, hp: 1, maxHp: 1, iframes: 0, invuln: 0, hurt: 0,
+      x: 0, y: 0, vx: 0, vy: 0, face: 1, faceSm: 1, aim: 0, hp: 1, maxHp: 1, iframes: 0, invuln: 0, hurt: 0,
       walkT: 0, moving: false, cast: 0, hidden: false, boost: 0, aegisCd: 0, dustT: 0, dashT: 0, dashCd: 0,
     };
     const sl = startWeaponLevel(this.stars);
@@ -1012,6 +1013,7 @@ export class Game {
     }
     this.time += dt;
     this.updatePlayer(dt);
+    this.player.faceSm += (this.player.face - this.player.faceSm) * Math.min(1, dt * 15);
     this.director(dt);
     this.updateEnemies(dt);
     this.updateWeapons(dt);
@@ -1571,6 +1573,14 @@ export class Game {
         y: this.player.y + Math.sin(a) * 34,
         ang: a, hop: rand() * TAU, atkT: rr(0.2, 0.9), fade: 0,
       });
+      const growClip = type === 'golem' ? 'r25' : type === 'griffin' ? 'r24' : 'r23';
+      const growN = type === 'golem' ? 5 : 4;
+      this.addFx('anim', this.player.x + Math.cos(a) * 46, this.player.y + Math.sin(a) * 34, 0.55, {
+        size: 130, d: { clip: growClip, frames: growN, add: true },
+      });
+      this.addFx('ringimg', this.player.x + Math.cos(a) * 46, this.player.y + Math.sin(a) * 34, 0.6, {
+        size: 150, d: { clip: 'r26', frame: 0, add: true },
+      });
       this.burst(this.player.x, this.player.y - 10, 10, w.def.color2, { speed: 130, life: 0.45, size: 3, shape: 1 });
     }
     while (this.pets.length > want) this.pets.pop();
@@ -1624,6 +1634,7 @@ export class Game {
         const x = pet.x + Math.cos(ang) * 24, y = pet.y + Math.sin(ang) * 24;
         this.aoe(x, y, 42, d, { kb: 150, src: 'weapon', color: '#cfd6ff', quiet: true, crit });
         this.burst(x, y, 3, '#eef2ff', { speed: 110, life: 0.18, size: 2.6, shape: 1, ang, spread: 1 });
+        this.addFx('anim', x, y, 0.3, { size: 72, ang, d: { clip: 'r4', frames: 6, add: true } });
         break;
       }
       case 'fox': {
@@ -1638,6 +1649,7 @@ export class Game {
         this.aoe(pet.x, pet.y, 72 * this.sizeOf(w), d * 1.25, { kb: 280, src: 'weapon', color: '#bfe0ff', crit });
         this.shake = Math.max(this.shake, 3.5);
         this.burst(pet.x, pet.y, 6, '#9fd8ff', { speed: 120, life: 0.3, size: 3.2, shape: 1 });
+        this.addFx('ringimg', pet.x, pet.y, 0.55, { size: 190, d: { clip: 'r26', frame: 3, add: true } });
         break;
       }
       case 'griffin': {
@@ -1738,6 +1750,7 @@ export class Game {
         const R = this.areaOf(w) * (1 + 0.16 * i);
         const x = P.x, y = P.y;
         this.addFx('slam', x, y, 0.6, { size: R, c1: w.def.color, c2: w.def.color2, z: 0, d: { seed: rand() * 100, lvl: w.level } });
+        this.addFx('ringimg', x, y, 0.55, { size: R * 1.5, d: { clip: 'r26', frame: 0, add: true } });
         this.shake = Math.max(this.shake, 6);
         this.faceAng(P.aim);
         sfx('thud');
@@ -1946,6 +1959,7 @@ export class Game {
     const x = P.x, y = P.y;
     this.faceAng(P.aim);
     this.addFx('frost', x, y, 0.8, { size: R, c1: w.def.color, c2: w.def.color2, z: 0, d: { seed: rand() * 100, lvl: w.level } });
+    this.addFx('ringimg', x, y, 0.7, { size: R * 1.6, d: { clip: 'r26', frame: 3, add: true } });
     sfx('ice');
     for (let i = 0; i < 18; i++) {
       const a = (i / 18) * TAU;
@@ -2400,6 +2414,7 @@ export class Game {
     this.banner(this.cls.ult.name.toUpperCase(), form.name, pal.glow);
     switch (this.cls.ult.id) {
       case 'stampede': {
+        this.addFx('anim', P.x, P.y, 1.15, { size: 330, d: { clip: 'r21', frames: 1, alpha: 0.9 } });
         const ws = this.weapons.find((x) => x.id === 'summon');
         if (ws) this.fSummon(ws);
         this.petFrenzy = 9;
@@ -2488,6 +2503,8 @@ export class Game {
         break;
       }
       case 'judgement': {
+        this.addFx('anim', P.x, P.y, 1.0, { size: 300, d: { clip: 'r17', frames: 4, start: 0, add: true } });
+
         P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.5);
         this.addFx('pulse', P.x, P.y, 1.1, { size: 440, c1: '#fff6c0', c2: '#ffc93c', follow: true, d: { lvl: 8 } });
         this.aoe(P.x, P.y, 440, 38 * might * pw, { kb: 520, stun: 1, src: 'weapon', color: '#fff6c0' });
@@ -2642,6 +2659,9 @@ export class Game {
 
   private explodeProj(p: Proj) {
     this.addFx('boom', p.x, p.y, 0.5, { size: p.explode, c1: p.c1, c2: p.c2 });
+    const burstClip = p.style === 'fireball' ? 'r15' : p.style === 'frost' ? 'r11' : 'r4';
+    const burstN = p.style === 'fireball' ? 5 : p.style === 'frost' ? 5 : 6;
+    this.addFx('anim', p.x, p.y, 0.34, { size: p.explode * 1.6, d: { clip: burstClip, frames: burstN, add: true } });
     this.burst(p.x, p.y, 12, p.c1, { speed: 200, life: 0.5, size: 5, grav: 60 });
     this.aoe(p.x, p.y, p.explode, p.dmg * 0.8, { crit: p.crit, kb: 220, src: 'weapon', color: p.c1, burn: p.burn ? p.dmg * 0.4 : 0 });
     this.shake = Math.max(this.shake, 2.5);

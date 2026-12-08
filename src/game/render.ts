@@ -395,7 +395,7 @@ function drawPlayer(ctx: Ctx, g: Game, now: number) {
   ctx.save();
   ctx.translate(P.x, P.y + 12);
   if (g.state === 'ending' && !g.won) ctx.globalAlpha = 0.5;
-  drawCharacter(ctx, g.form, P.walkT, { moving: P.moving, face: P.face, cast: P.cast, alpha: flick, scale: 1.12 });
+  drawCharacter(ctx, g.form, P.walkT, { moving: P.moving, face: P.faceSm ?? P.face, cast: P.cast, alpha: flick, scale: 1.12 });
   ctx.restore();
   if (P.invuln > 0) {
     ctx.save();
@@ -512,10 +512,33 @@ function drawHazard(ctx: Ctx, h: Hazard, now: number) {
 }
 
 // ------------------------------------------------------------------ projectiles
+// v2 skill-sheet clips used as projectile art (play once, hold last frame)
+const PROJ_FX: Record<string, [string, number, number]> = {
+  // style: [clip, frames, height in px at size 1]
+  arrow: ['r3', 5, 22], dagger: ['r5', 5, 18], fireball: ['r15', 5, 30], shuriken: ['r4', 6, 24],
+};
+
 function drawProj(ctx: Ctx, p: Proj, now: number) {
   ctx.save();
   ctx.translate(p.x, p.y);
   const s = p.size;
+  const fx = PROJ_FX[p.style];
+  if (fx) {
+    const [clip, n, h0] = fx;
+    const age = p.maxLife - p.life;
+    const frame = Math.min(n - 1, Math.floor(age / 0.055));
+    const img = art('fx_' + clip + '_' + frame);
+    if (img) {
+      ctx.rotate(p.rot);
+      ctx.globalCompositeOperation = 'lighter';
+      drawGlow(ctx, p.c2, 0, 0, 16 * s, 0.5);
+      ctx.globalCompositeOperation = 'source-over';
+      const h = h0 * s, w = (img.width / img.height) * h;
+      ctx.drawImage(img, -w / 2, -h / 2, w, h);
+      ctx.restore();
+      return;
+    }
+  }
   switch (p.style) {
     case 'fireball': {
       ctx.globalCompositeOperation = 'lighter';
@@ -1086,6 +1109,38 @@ function drawFx(ctx: Ctx, f: Fx, g: Game, now: number) {
   const p = clamp01(f.t / f.dur);
   ctx.save();
   switch (f.kind) {
+    case 'anim': {
+      // sprite-sheet animation from the v2 skill pack
+      const clip = f.d.clip as string;
+      const cnt = (f.d.frames as number) || 1;
+      const start = (f.d.start as number) || 0;
+      const fi = Math.min(cnt - 1, Math.floor(p * cnt));
+      const img = art('fx_' + clip + '_' + (start + fi));
+      if (img) {
+        ctx.translate(f.x, f.y);
+        if (f.ang) ctx.rotate(f.ang);
+        const scale = (f.size || 64) / 64;
+        const w = img.width * scale, h = img.height * scale;
+        ctx.globalAlpha = clamp01(Math.min(p * 6, (1 - p) * 2.4)) * ((f.d.alpha as number) || 1);
+        if (f.d.add) ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(img, -w / 2, -h / 2, w, h);
+      }
+      break;
+    }
+    case 'ringimg': {
+      // a single ring frame that expands and fades
+      const img = art('fx_' + (f.d.clip as string) + '_' + ((f.d.frame as number) || 0));
+      if (img) {
+        ctx.translate(f.x, f.y);
+        const e = 0.5 + 0.8 * easeOut(p);
+        const scale = ((f.size || 64) / 64) * e;
+        const w = img.width * scale, h = img.height * scale;
+        ctx.globalAlpha = (1 - p) * 0.95;
+        if (f.d.add) ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(img, -w / 2, -h / 2, w, h);
+      }
+      break;
+    }
     case 'slash': {
       ctx.translate(f.x, f.y);
       const lvl = (f.d.lvl as number) || 1;
