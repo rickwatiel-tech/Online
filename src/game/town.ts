@@ -3,7 +3,7 @@
 // offscreen layer; characters, glows and ambient life are drawn per frame.
 import { FORMS } from './data';
 import { drawCharacter } from './chars';
-import { Ctx, OUT, circle, darken, drawGlow, ell, lg, lighten, makeCanvas, mix, rr, shape } from './art';
+import { Ctx, OUT, circle, darken, drawGlow, ell, lg, lighten, makeCanvas, mix, rg, rr, shape } from './art';
 
 export interface TownNpc {
   id: 'wayfinder' | 'quartermaster' | 'armorer' | 'mentor';
@@ -74,31 +74,43 @@ function softShadow(g: Ctx, rx: number, ry: number, a = 0.35) {
   g.fill();
 }
 
-/** Cobblestone pavement with rounded, slightly jittered stones (like a classic MMO town square). */
-function drawCobble(g: Ctx, x0: number, y0: number, x1: number, y1: number) {
-  const tones = ['#e9e3d7', '#ded5c6', '#f3eee5', '#d3c9b9', '#e6ddcf', '#d8cebe'];
-  g.fillStyle = '#a29684';
+/** 2:1 isometric diamond paving — the classic Korean-MMO town square look. */
+function drawIsoPaving(g: Ctx, x0: number, y0: number, x1: number, y1: number) {
+  const tones = ['#d6c6a8', '#d0c0a0', '#dccdb0', '#cab896', '#d4c4a6', '#e0d2b6'];
+  g.fillStyle = '#8a7c66';
   g.fillRect(x0, y0, x1 - x0, y1 - y0);
-  const sw = 62, sh = 44;
-  for (let row = 0; y0 + row * sh < y1 + sh; row++) {
-    for (let col = 0; x0 + col * sw < x1 + sw; col++) {
+  const TW = 72, TH = 36;
+  const r0 = Math.floor(y0 / TH) - 1, r1 = Math.ceil(y1 / TH) + 1;
+  const c0 = Math.floor(x0 / TW) - 1, c1 = Math.ceil(x1 / TW) + 1;
+  for (let row = r0; row <= r1; row++) {
+    for (let col = c0; col <= c1; col++) {
+      const cx = col * TW + (row % 2 ? TW / 2 : 0);
+      const cy = row * TH;
       const h = hash2f(col * 13.7 + row * 71.3, 5);
-      const px = x0 + col * sw + (row % 2) * sw * 0.5 + (h - 0.5) * 10;
-      const py = y0 + row * sh + (hash2f(col * 31.1 + row * 17.7, 6) - 0.5) * 8;
-      const w = sw - 8 - h * 8, hh = sh - 7 - h * 6;
-      if (px > x1 + 8 || py > y1 + 8) continue;
-      rr(g, px, py, w, hh, Math.min(w, hh) * 0.42);
+      g.beginPath();
+      g.moveTo(cx, cy - TH / 2);
+      g.lineTo(cx + TW / 2, cy);
+      g.lineTo(cx, cy + TH / 2);
+      g.lineTo(cx - TW / 2, cy);
+      g.closePath();
       g.fillStyle = tones[Math.floor(h * tones.length) % tones.length];
       g.fill();
-      g.strokeStyle = 'rgba(96,86,72,0.55)';
-      g.lineWidth = 2.2;
+      g.strokeStyle = 'rgba(94,80,58,0.38)';
+      g.lineWidth = 1.5;
       g.stroke();
-      // top-left highlight
-      g.strokeStyle = 'rgba(255,255,255,0.35)';
-      g.lineWidth = 1.6;
+      // bevel: light top-left edges
       g.beginPath();
-      g.moveTo(px + w * 0.18, py + 3);
-      g.lineTo(px + w * 0.75, py + 3);
+      g.moveTo(cx - TW / 2 + 7, cy - 1.5);
+      g.lineTo(cx - 3, cy - TH / 2 + 5);
+      g.strokeStyle = 'rgba(255,250,232,0.3)';
+      g.lineWidth = 2;
+      g.stroke();
+      // bevel: dark bottom-right edges
+      g.beginPath();
+      g.moveTo(cx + TW / 2 - 7, cy + 1.5);
+      g.lineTo(cx + 3, cy + TH / 2 - 5);
+      g.strokeStyle = 'rgba(72,58,38,0.22)';
+      g.lineWidth = 2;
       g.stroke();
     }
   }
@@ -137,118 +149,111 @@ function drawLawn(g: Ctx, x: number, y: number, w: number, h: number, seed: numb
   }
 }
 
-/** Black iron fence around a lawn: posts + rails + X-braces. */
+/** Low stone curb around a garden bed (classic MMO garden edging). */
 function drawIronFence(g: Ctx, x: number, y: number, w: number, h: number) {
-  const post = (px: number, py: number) => {
-    rr(g, px - 3, py - 22, 6, 22, 2);
-    shape(g, lg(g, px, py - 22, px, py, '#4a4a56', '#1e1e28'), 1.3);
-    circle(g, px, py - 24, 3.4);
-    shape(g, '#2c2c38', 1.1);
-  };
-  const rail = (ax: number, ay: number, bx: number, by: number) => {
-    for (const off of [-13, -6]) {
-      g.strokeStyle = '#26262e';
-      g.lineWidth = 3.4;
-      g.beginPath();
-      g.moveTo(ax, ay + off);
-      g.lineTo(bx, by + off);
-      g.stroke();
-    }
+  const seg = (ax: number, ay: number, bx: number, by: number) => {
     const len = Math.hypot(bx - ax, by - ay);
-    const n = Math.max(1, Math.round(len / 44));
+    const n = Math.max(1, Math.round(len / 46));
     for (let i = 0; i <= n; i++) {
       const t = i / n;
-      post(ax + (bx - ax) * t, ay + (by - ay) * t);
+      const px = ax + (bx - ax) * t, py = ay + (by - ay) * t;
+      rr(g, px - 9, py - 12, 18, 12, 3);
+      shape(g, lg(g, px, py - 12, px, py, '#ddd0b2', '#9c8a68'), 1.4);
+      if (i % 2 === 0) {
+        circle(g, px, py - 14, 4.6);
+        shape(g, '#c8b896', 1.2);
+      }
     }
+    g.strokeStyle = '#8d7c5c';
+    g.lineWidth = 3.6;
+    g.beginPath();
+    g.moveTo(ax, ay - 8);
+    g.lineTo(bx, by - 8);
+    g.stroke();
+    g.strokeStyle = 'rgba(255,250,232,0.4)';
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.moveTo(ax, ay - 9.6);
+    g.lineTo(bx, by - 9.6);
+    g.stroke();
   };
-  rail(x, y, x + w, y);
-  rail(x, y + h, x + w, y + h);
-  rail(x, y, x, y + h);
-  rail(x + w, y, x + w, y + h);
+  seg(x, y, x + w, y);
+  seg(x, y + h, x + w, y + h);
+  seg(x, y, x, y + h);
+  seg(x + w, y, x + w, y + h);
 }
 
-/** Big festive tree with ornaments, garland and a golden topper. */
-function drawFestiveTree(g: Ctx, x: number, y: number) {
+/** Grand stone fountain — the town's centerpiece (classic MMORPG plaza landmark). */
+function drawFountain(g: Ctx, x: number, y: number) {
   g.save();
   g.translate(x, y);
-  softShadow(g, 90, 22, 0.32);
-  // trunk
-  rr(g, -16, -64, 32, 66, 6);
-  shape(g, lg(g, -16, -64, 16, 0, '#6a4a2c', '#3c2818'), 2);
-  // foliage layers
-  const layers: [number, number, number][] = [[-60, 118, 86], [-140, 100, 82], [-212, 80, 76], [-276, 56, 70]];
-  for (const [ly, lw, lh] of layers) {
+  softShadow(g, 118, 30, 0.3);
+  // outer stone ring (three steps)
+  ell(g, 0, 0, 132, 72);
+  shape(g, lg(g, 0, -72, 0, 72, '#c9bca0', '#8d7c5e'), 2.2);
+  ell(g, 0, -6, 118, 62);
+  shape(g, lg(g, 0, -68, 0, 56, '#e2d4b8', '#a4926e'), 2);
+  // rim stones
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    const rx = Math.cos(a) * 118, ry = Math.sin(a) * 62;
+    rr(g, rx - 9, ry - 6, 18, 12, 3);
+    shape(g, i % 2 ? '#d6c6a8' : '#c6b494', 1.3);
+  }
+  // basin water
+  ell(g, 0, -8, 102, 52);
+  shape(g, lg(g, 0, -60, 0, 44, '#4a9ad8', '#245a9c'), 1.8);
+  g.fillStyle = 'rgba(160,220,255,0.32)';
+  ell(g, -30, -22, 40, 14, -0.28);
+  g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.22)';
+  ell(g, 26, 6, 30, 10, -0.2);
+  g.fill();
+  // pedestal
+  rr(g, -22, -66, 44, 58, 6);
+  shape(g, lg(g, -22, -66, 22, -8, '#d8caa8', '#96835f'), 1.8);
+  rr(g, -30, -74, 60, 12, 3);
+  shape(g, '#c6b492', 1.5);
+  // upper bowl
+  ell(g, 0, -78, 44, 17);
+  shape(g, lg(g, 0, -95, 0, -61, '#e6d8ba', '#a28e68'), 1.8);
+  ell(g, 0, -81, 36, 11);
+  shape(g, '#3a7ec0', 1.4);
+  // pillar + golden orb
+  rr(g, -8, -118, 16, 42, 4);
+  shape(g, lg(g, -8, -118, 8, -76, '#d8caa8', '#96835f'), 1.6);
+  circle(g, 0, -132, 15);
+  shape(g, rg(g, -5, -142, 3, 17, '#ffe9a0', '#c88a1c'), 1.6);
+  circle(g, -5, -137, 4.5);
+  g.fillStyle = 'rgba(255,255,255,0.75)';
+  g.fill();
+  // falling water arcs from upper bowl to basin
+  for (const s of [-1, 1]) {
     g.beginPath();
-    g.moveTo(0, ly - lh);
-    g.quadraticCurveTo(lw * 0.55, ly - lh * 0.35, lw, ly);
-    g.quadraticCurveTo(0, ly - 22, -lw, ly);
-    g.quadraticCurveTo(-lw * 0.55, ly - lh * 0.35, 0, ly - lh);
-    g.closePath();
-    shape(g, lg(g, 0, ly - lh, 0, ly, '#3fa34c', '#1c5c28'), 2.4);
-    g.strokeStyle = 'rgba(190,255,190,0.28)';
-    g.lineWidth = 3;
-    g.beginPath();
-    g.moveTo(0, ly - lh + 6);
-    g.quadraticCurveTo(-lw * 0.35, ly - lh * 0.35, -lw * 0.85, ly - 8);
+    g.moveTo(s * 38, -76);
+    g.quadraticCurveTo(s * 62, -48, s * 74, -14);
+    g.strokeStyle = 'rgba(170,222,255,0.8)';
+    g.lineWidth = 5;
     g.stroke();
+    g.beginPath();
+    g.moveTo(s * 38, -76);
+    g.quadraticCurveTo(s * 60, -50, s * 70, -16);
+    g.strokeStyle = 'rgba(255,255,255,0.5)';
+    g.lineWidth = 2;
+    g.stroke();
+    // splash
+    g.fillStyle = 'rgba(220,244,255,0.85)';
+    for (let k = 0; k < 3; k++) {
+      circle(g, s * (70 + k * 7), -10 - k * 3, 2.6 - k * 0.5);
+      g.fill();
+    }
   }
-  // gold garland
-  g.strokeStyle = '#e8b83c';
-  g.lineWidth = 5;
-  g.beginPath();
-  for (const [ly, lw] of [[-60, 118], [-140, 100], [-212, 80]] as [number, number][]) {
-    g.moveTo(-lw * 0.82, ly - 14);
-    g.quadraticCurveTo(0, ly + 26, lw * 0.82, ly - 14);
-  }
-  g.stroke();
-  // ornaments
-  const orn = ['#ff4a5a', '#ffd24a', '#4a9aff', '#ff8a3c', '#b06aff', '#ffffff'];
-  for (let i = 0; i < 26; i++) {
-    const layer = i % 4;
-    const [ly, lw] = [[-60, 118], [-140, 100], [-212, 80], [-276, 56]][layer] as [number, number];
-    const a = hash2f(i, 8) * Math.PI * 2;
-    const rx = Math.cos(a) * lw * 0.8 * (0.5 + hash2f(i, 9) * 0.5);
-    const ry = ly + (hash2f(i, 10) - 0.35) * 60;
-    const col = orn[i % orn.length];
-    circle(g, rx, ry, 7.5);
-    shape(g, col, 1.4);
-    g.fillStyle = 'rgba(255,255,255,0.5)';
-    circle(g, rx - 2, ry - 2.4, 2.2);
+  // top spout droplets
+  g.fillStyle = 'rgba(200,236,255,0.9)';
+  for (const [dx, dy] of [[-12, -112], [10, -116], [0, -108]]) {
+    circle(g, dx, dy, 2.4);
     g.fill();
   }
-  // topper star
-  g.save();
-  g.translate(0, -348);
-  g.fillStyle = '#ffd24a';
-  g.strokeStyle = '#a8760a';
-  g.lineWidth = 2;
-  g.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const r = i % 2 === 0 ? 26 : 11;
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
-    const px = Math.cos(a) * r, py = Math.sin(a) * r;
-    if (i === 0) g.moveTo(px, py);
-    else g.lineTo(px, py);
-  }
-  g.closePath();
-  g.fill();
-  g.stroke();
-  g.restore();
-  // gifts
-  const gift = (gx: number, gy: number, w: number, h: number, col: string, ribbon: string) => {
-    rr(g, gx - w / 2, gy - h, w, h, 4);
-    shape(g, lg(g, gx, gy - h, gx, gy, col, darken(col, 0.28)), 1.6);
-    g.fillStyle = ribbon;
-    g.fillRect(gx - w * 0.09, gy - h, w * 0.18, h);
-    g.fillRect(gx - w / 2, gy - h * 0.62, w, h * 0.16);
-    circle(g, gx, gy - h, 4.2);
-    shape(g, ribbon, 1.1);
-  };
-  gift(-88, 4, 38, 30, '#d83a4a', '#ffd24a');
-  gift(-52, 10, 28, 22, '#3a7ad8', '#ffffff');
-  gift(58, 6, 34, 26, '#3fae52', '#ff8ab0');
-  gift(92, 10, 26, 20, '#c85ad8', '#ffe14a');
-  gift(8, 14, 30, 22, '#e8862c', '#ffffff');
   g.restore();
 }
 
@@ -291,42 +296,104 @@ function drawPine(g: Ctx, x: number, y: number, s: number) {
 function drawHouse(g: Ctx, x: number, y: number, w: number, h: number, roof: string, wall: string) {
   g.save();
   g.translate(x, y);
-  softShadow(g, w * 0.55, 14, 0.32);
-  // walls
-  rr(g, -w / 2, -h, w, h, 6);
-  shape(g, lg(g, 0, -h, 0, 0, lighten(wall, 0.12), darken(wall, 0.12)), 2);
-  // roof
+  softShadow(g, w * 0.55, 14, 0.3);
+  // cream stone walls
+  rr(g, -w / 2, -h, w, h, 5);
+  shape(g, lg(g, 0, -h, 0, 0, lighten(wall, 0.22), darken(wall, 0.1)), 2.2);
+  // timber frame beams
+  g.strokeStyle = 'rgba(92,62,34,0.85)';
+  g.lineWidth = 5;
   g.beginPath();
-  g.moveTo(-w / 2 - 12, -h + 4);
-  g.lineTo(0, -h - 52);
-  g.lineTo(w / 2 + 12, -h + 4);
+  g.moveTo(-w / 2 + 8, -h + 10); g.lineTo(-w / 2 + 8, -8);
+  g.moveTo(w / 2 - 8, -h + 10); g.lineTo(w / 2 - 8, -8);
+  g.moveTo(-w / 2 + 8, -h * 0.52); g.lineTo(w / 2 - 8, -h * 0.52);
+  g.stroke();
+  g.lineWidth = 3.4;
+  g.beginPath();
+  g.moveTo(-w / 2 + 8, -h * 0.9); g.lineTo(-w / 2 + 46, -h * 0.52);
+  g.moveTo(w / 2 - 8, -h * 0.9); g.lineTo(w / 2 - 46, -h * 0.52);
+  g.stroke();
+  // steep gabled roof with tile rows
+  const roofY = -h + 6, apex = -h - 62;
+  g.beginPath();
+  g.moveTo(-w / 2 - 16, roofY);
+  g.lineTo(0, apex);
+  g.lineTo(w / 2 + 16, roofY);
   g.closePath();
-  shape(g, lg(g, 0, -h - 52, 0, -h + 4, lighten(roof, 0.14), darken(roof, 0.2)), 2);
-  // door
-  rr(g, -15, -36, 30, 36, 4);
-  shape(g, '#4a3020', 1.8);
-  circle(g, 8, -19, 2.4);
-  shape(g, '#e8c268', 1.2);
-  // windows
-  for (const wx of [-w / 2 + 26, w / 2 - 42]) {
-    rr(g, wx, -h + 34, 18, 18, 3);
-    shape(g, '#ffd98a', 1.6);
-    g.strokeStyle = 'rgba(60,30,10,0.7)';
-    g.lineWidth = 1.4;
+  shape(g, lg(g, 0, apex, 0, roofY, lighten(roof, 0.12), darken(roof, 0.24)), 2.2);
+  g.save();
+  g.clip();
+  // tile rows
+  for (let i = 1; i < 8; i++) {
+    const t = i / 8;
+    const yy = apex + (roofY - apex) * t;
+    const halfW = (w / 2 + 16) * t;
+    g.strokeStyle = 'rgba(60,20,10,0.4)';
+    g.lineWidth = 2;
     g.beginPath();
-    g.moveTo(wx + 9, -h + 34); g.lineTo(wx + 9, -h + 52);
-    g.moveTo(wx, -h + 43); g.lineTo(wx + 18, -h + 43);
+    g.moveTo(-halfW, yy);
+    g.quadraticCurveTo(0, yy + 7, halfW, yy);
+    g.stroke();
+    g.strokeStyle = 'rgba(255,190,150,0.22)';
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(-halfW, yy + 2.4);
+    g.quadraticCurveTo(0, yy + 9.4, halfW, yy + 2.4);
     g.stroke();
   }
-  // chimney
-  rr(g, w * 0.22, -h - 44, 18, 40, 3);
-  shape(g, lg(g, 0, -h - 44, 0, -h - 4, '#7a4a34', '#4a2c1e'), 1.8);
+  g.restore();
+  // ridge cap + eaves
+  g.strokeStyle = darken(roof, 0.34);
+  g.lineWidth = 6;
+  g.beginPath();
+  g.moveTo(-w / 2 - 16, roofY);
+  g.lineTo(w / 2 + 16, roofY);
+  g.stroke();
+  rr(g, -12, apex - 8, 24, 12, 4);
+  shape(g, darken(roof, 0.18), 1.6);
+  // arched door
+  g.beginPath();
+  g.moveTo(-16, -4);
+  g.lineTo(-16, -34);
+  g.arc(0, -34, 16, Math.PI, 0);
+  g.lineTo(16, -4);
+  g.closePath();
+  shape(g, lg(g, 0, -54, 0, -4, '#6a4526', '#3c2612'), 1.8);
+  g.strokeStyle = 'rgba(30,16,6,0.7)';
+  g.lineWidth = 1.4;
+  for (let i = -1; i <= 1; i++) {
+    g.beginPath();
+    g.moveTo(i * 8, -6);
+    g.lineTo(i * 8, -40 + Math.abs(i) * 6);
+    g.stroke();
+  }
+  // warm windows with shutters
+  for (const wx of [-w / 2 + 30, w / 2 - 46]) {
+    rr(g, wx - 4, -h + 32, 26, 26, 3);
+    shape(g, '#6a4526', 1.5);
+    rr(g, wx, -h + 36, 18, 18, 2);
+    shape(g, lg(g, wx, -h + 36, wx + 18, -h + 54, '#ffe6a8', '#ffb648'), 1.4);
+    g.strokeStyle = 'rgba(70,40,14,0.8)';
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.moveTo(wx + 9, -h + 36); g.lineTo(wx + 9, -h + 54);
+    g.moveTo(wx, -h + 45); g.lineTo(wx + 18, -h + 45);
+    g.stroke();
+  }
+  // chimney with smoke
+  rr(g, w * 0.24, -h - 52, 18, 48, 3);
+  shape(g, lg(g, 0, -h - 52, 0, -h - 4, '#9a5c3c', '#5c3220'), 1.8);
+  g.fillStyle = 'rgba(220,214,208,0.5)';
+  for (const [sx, sy, sr] of [[w * 0.24 + 9, -h - 62, 7], [w * 0.24 + 16, -h - 76, 9], [w * 0.24 + 8, -h - 92, 11]] as [number, number, number][]) {
+    circle(g, sx, sy, sr);
+    g.fill();
+  }
   g.restore();
 }
 
 
 function drawSmithy(g: Ctx, x: number, y: number) {
-  drawHouse(g, x, y, 258, 188, '#8a3020', '#7a6248');
+  drawHouse(g, x, y, 258, 188, '#a03c22', '#e2d2b0');
   g.save();
   g.translate(x, y);
   // forge opening
@@ -414,17 +481,30 @@ function drawMarket(g: Ctx, x: number, y: number) {
 function drawHall(g: Ctx, x: number, y: number) {
   g.save();
   g.translate(x, y);
-  softShadow(g, 210, 18, 0.34);
+  softShadow(g, 210, 18, 0.32);
   // steps
   rr(g, -150, -22, 300, 22, 4);
-  shape(g, lg(g, 0, -22, 0, 0, '#8a8098', '#564e66'), 1.8);
+  shape(g, lg(g, 0, -22, 0, 0, '#cfc0a2', '#8e7c5c'), 1.8);
   // walls
   rr(g, -170, -190, 340, 170, 6);
-  shape(g, lg(g, 0, -190, 0, -22, '#7a6a94', '#4c4060'), 2);
+  shape(g, lg(g, 0, -190, 0, -22, '#eadfc4', '#b4a180'), 2.2);
+  // stone block seams
+  g.strokeStyle = 'rgba(122,102,72,0.35)';
+  g.lineWidth = 1.6;
+  for (let i = 1; i < 5; i++) {
+    g.beginPath();
+    g.moveTo(-166, -22 - i * 34);
+    g.lineTo(166, -22 - i * 34);
+    g.stroke();
+  }
   // pillars
   for (const px of [-142, -78, 78, 142]) {
-    rr(g, px - 12, -176, 24, 156, 4);
-    shape(g, lg(g, px - 12, -176, px + 12, -22, '#9a8ab4', '#5e5274'), 1.8);
+    rr(g, px - 13, -180, 26, 160, 4);
+    shape(g, lg(g, px - 13, -180, px + 13, -20, '#f2e8d0', '#a6906c'), 1.8);
+    rr(g, px - 18, -186, 36, 12, 3);
+    shape(g, '#c8b896', 1.4);
+    rr(g, px - 18, -32, 36, 12, 3);
+    shape(g, '#c8b896', 1.4);
   }
   // arch doorway
   g.beginPath();
@@ -433,21 +513,81 @@ function drawHall(g: Ctx, x: number, y: number) {
   g.arc(0, -108, 44, Math.PI, 0);
   g.lineTo(44, -24);
   g.closePath();
-  shape(g, lg(g, 0, -152, 0, -24, '#2c1650', '#140826'), 2);
-  // roof
+  shape(g, lg(g, 0, -152, 0, -24, '#4a2c14', '#201006'), 2.2);
+  // door leaves
+  for (const s of [-1, 1]) {
+    rr(g, s * 4 - (s > 0 ? 0 : 36), -22, 36, 78, 3);
+    shape(g, lg(g, 0, -100, 0, -22, '#7c4c26', '#4a2a12'), 1.6);
+    g.fillStyle = '#e0b64a';
+    circle(g, s * 24, -58, 3.4);
+    shape(g, '#e0b64a', 1.1);
+  }
+  // rose window
+  circle(g, 0, -158, 30);
+  shape(g, '#3a2c5c', 2);
+  circle(g, 0, -158, 24);
+  shape(g, lg(g, -24, -182, 24, -134, '#ffd98a', '#e8862c'), 1.6);
+  g.strokeStyle = 'rgba(70,40,14,0.8)';
+  g.lineWidth = 2.2;
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI;
+    g.beginPath();
+    g.moveTo(-Math.cos(a) * 24, -158 - Math.sin(a) * 24);
+    g.lineTo(Math.cos(a) * 24, -158 + Math.sin(a) * 24);
+    g.stroke();
+  }
+  // big tiled roof
   g.beginPath();
-  g.moveTo(-192, -186);
-  g.lineTo(0, -262);
-  g.lineTo(192, -186);
+  g.moveTo(-198, -186);
+  g.lineTo(0, -282);
+  g.lineTo(198, -186);
   g.closePath();
-  shape(g, lg(g, 0, -262, 0, -186, '#6e3ca8', '#341858'), 2.2);
-  // banners
+  shape(g, lg(g, 0, -282, 0, -186, '#d8622e', '#8e3014'), 2.4);
+  g.save();
+  g.clip();
+  for (let i = 1; i < 7; i++) {
+    const t = i / 7;
+    const yy = -282 + 96 * t;
+    const halfW = 198 * t;
+    g.strokeStyle = 'rgba(70,22,8,0.42)';
+    g.lineWidth = 2.2;
+    g.beginPath();
+    g.moveTo(-halfW, yy);
+    g.quadraticCurveTo(0, yy + 9, halfW, yy);
+    g.stroke();
+    g.strokeStyle = 'rgba(255,190,150,0.2)';
+    g.lineWidth = 1.3;
+    g.beginPath();
+    g.moveTo(-halfW, yy + 2.6);
+    g.quadraticCurveTo(0, yy + 11.6, halfW, yy + 2.6);
+    g.stroke();
+  }
+  g.restore();
+  // ridge + finial
+  g.strokeStyle = '#7c2c12';
+  g.lineWidth = 7;
+  g.beginPath();
+  g.moveTo(-198, -186);
+  g.lineTo(198, -186);
+  g.stroke();
+  rr(g, -14, -296, 28, 16, 5);
+  shape(g, '#b04c22', 1.8);
+  circle(g, 0, -304, 7);
+  shape(g, '#e0b64a', 1.4);
+  // banners flanking the door
   for (const bx of [-110, 110]) {
-    rr(g, bx - 14, -170, 28, 84, 3);
-    shape(g, lg(g, bx, -170, bx, -86, '#7c4fd0', '#4a2890'), 1.6);
-    g.fillStyle = '#e8c268';
-    circle(g, bx, -132, 8);
-    shape(g, '#e8c268', 1.2);
+    rr(g, bx - 2, -172, 4, 24, 2);
+    shape(g, '#5c4020', 1.2);
+    g.beginPath();
+    g.moveTo(bx - 15, -156);
+    g.lineTo(bx + 15, -156);
+    g.lineTo(bx + 15, -78);
+    g.lineTo(bx, -92);
+    g.lineTo(bx - 15, -78);
+    g.closePath();
+    shape(g, lg(g, bx, -156, bx, -78, '#c8383c', '#7c1c22'), 1.6);
+    circle(g, bx, -128, 9);
+    shape(g, '#e8c268', 1.3);
   }
   g.restore();
 }
@@ -462,11 +602,20 @@ function drawGate(g: Ctx, x: number, y: number) {
   // towers
   for (const tx of [-122, 122]) {
     rr(g, tx - 40, -160, 80, 160, 8);
-    shape(g, lg(g, tx - 40, -160, tx + 40, 0, '#8d8478', '#575046'), 2);
+    shape(g, lg(g, tx - 40, -160, tx + 40, 0, '#e6d8bc', '#9c8a68'), 2.2);
+    // stone seams
+    g.strokeStyle = 'rgba(122,102,72,0.35)';
+    g.lineWidth = 1.5;
+    for (let i = 1; i < 5; i++) {
+      g.beginPath();
+      g.moveTo(tx - 38, -160 + i * 32);
+      g.lineTo(tx + 38, -160 + i * 32);
+      g.stroke();
+    }
     // crenellations
     for (let i = 0; i < 3; i++) {
       rr(g, tx - 34 + i * 24, -180, 16, 22, 2);
-      shape(g, '#7c746a', 1.6);
+      shape(g, '#d2c2a2', 1.6);
     }
     // torch
     rr(g, tx - 5, -132, 10, 22, 2);
@@ -481,7 +630,7 @@ function drawGate(g: Ctx, x: number, y: number) {
   g.arc(0, -110, 82, Math.PI, 0);
   g.lineTo(82, -8);
   g.closePath();
-  shape(g, lg(g, 0, -192, 0, -8, '#9a8c7c', '#5c5246'), 2.2);
+  shape(g, lg(g, 0, -192, 0, -8, '#efe2c6', '#a8946e'), 2.4);
   // dark opening
   g.beginPath();
   g.moveTo(-58, -8);
@@ -513,16 +662,25 @@ function drawGate(g: Ctx, x: number, y: number) {
 function drawFlag(g: Ctx, x: number, y: number, t: number, col: string) {
   g.save();
   g.translate(x, y);
-  rr(g, -3, -86, 6, 86, 2);
-  shape(g, lg(g, -3, -86, 3, 0, '#6a5238', '#3c2c1c'), 1.4);
-  const wave = Math.sin(t * 2.4 + x * 0.05) * 6;
+  // tall banner pole with gold finial
+  rr(g, -3.2, -108, 6.4, 108, 2);
+  shape(g, lg(g, -3, -108, 3, 0, '#5c4020', '#2e1e10'), 1.5);
+  circle(g, 0, -112, 5);
+  shape(g, '#e0b64a', 1.3);
+  // long swallow-tail pennant
+  const wave = Math.sin(t * 2.4 + x * 0.05) * 7;
   g.beginPath();
-  g.moveTo(3, -82);
-  g.quadraticCurveTo(28, -78 + wave, 52, -70 + wave * 0.5);
-  g.lineTo(52, -40 + wave * 0.5);
-  g.quadraticCurveTo(28, -46 + wave, 3, -50);
+  g.moveTo(3, -102);
+  g.quadraticCurveTo(30, -97 + wave, 54, -90 + wave * 0.5);
+  g.lineTo(54, -36 + wave * 0.5);
+  g.quadraticCurveTo(44, -42 + wave * 0.4, 34, -38 + wave * 0.4);
+  g.quadraticCurveTo(24, -34 + wave * 0.3, 12, -30 + wave * 0.3);
+  g.lineTo(3, -34);
   g.closePath();
-  shape(g, lg(g, 3, -82, 52, -40, lighten(col, 0.12), darken(col, 0.18)), 1.6);
+  shape(g, lg(g, 3, -102, 54, -36, lighten(col, 0.14), darken(col, 0.2)), 1.7);
+  // emblem
+  circle(g, 22, -72, 8);
+  shape(g, '#e8c268', 1.3);
   g.restore();
 }
 
@@ -546,16 +704,16 @@ function buildTownLayer(): HTMLCanvasElement {
   const g = c.getContext('2d')!;
   g.scale(Q, Q);
 
-  // cobblestone pavement everywhere (bright MMO town-square look)
-  drawCobble(g, -20, -20, WORLD_W + 20, WORLD_H + 20);
+  // isometric stone paving everywhere (classic 2D-MMO town square)
+  drawIsoPaving(g, -20, -20, WORLD_W + 20, WORLD_H + 20);
 
-  // circular plaza medallion around the great tree
+  // circular plaza medallion around the fountain
   circle(g, 750, 585, 235);
-  shape(g, 'rgba(255,255,255,0.10)', 5, 'rgba(120,108,90,0.55)');
+  shape(g, 'rgba(255,250,232,0.12)', 5, 'rgba(110,94,66,0.5)');
   circle(g, 750, 585, 158);
-  shape(g, 'rgba(255,255,255,0.07)', 3.5, 'rgba(120,108,90,0.45)');
+  shape(g, 'rgba(255,250,232,0.08)', 3.5, 'rgba(110,94,66,0.4)');
   circle(g, 750, 585, 66);
-  shape(g, 'rgba(255,255,255,0.09)', 3, 'rgba(120,108,90,0.45)');
+  shape(g, 'rgba(255,250,232,0.1)', 3, 'rgba(110,94,66,0.4)');
 
   // garden lawns with black iron fences
   const lawns: [number, number, number, number][] = [
@@ -574,11 +732,11 @@ function buildTownLayer(): HTMLCanvasElement {
   drawSmithy(g, 309, 620);
   drawMarket(g, 1199, 612);
   drawGate(g, 750, 1020);
-  drawFestiveTree(g, 750, 585);
-  drawHouse(g, 334, 270, 192, 152, '#4a7ea0', '#b09172');
-  drawHouse(g, 1174, 260, 192, 152, '#b06a34', '#c2a480');
-  drawHouse(g, 289, 950, 182, 138, '#6a9a44', '#b09172');
-  drawHouse(g, 1219, 950, 182, 138, '#a04a72', '#c2a480');
+  drawFountain(g, 750, 570);
+  drawHouse(g, 334, 270, 192, 152, '#c8542e', '#e8dcc2');
+  drawHouse(g, 1174, 260, 192, 152, '#c86a2e', '#e8dcc2');
+  drawHouse(g, 289, 950, 182, 138, '#4c7c3c', '#e0d2b4');
+  drawHouse(g, 1219, 950, 182, 138, '#a04a38', '#e0d2b4');
 
   // pond
   g.save();
@@ -728,7 +886,7 @@ export class Town {
 
     // animated glows
     ctx.globalCompositeOperation = 'lighter';
-    drawGlow(ctx, '#b06aff', 750, 210, 130 + Math.sin(now * 1.6) * 10, 0.32);
+    drawGlow(ctx, '#ff9a4a', 750, 210, 130 + Math.sin(now * 1.6) * 10, 0.3);
     drawGlow(ctx, '#ff8a3a', 379, 556, 95 + Math.sin(now * 7) * 8, 0.4);
     drawGlow(ctx, this.gateAccent, 750, 946, 150 + Math.sin(now * 1.1) * 12, 0.26);
     for (const [lx, ly] of LAMPS) {
@@ -751,7 +909,7 @@ export class Town {
     }
 
     // flags
-    drawFlag(ctx, 750 - 190, 288 - 178, now, '#7c4fd0');
+    drawFlag(ctx, 750 - 190, 288 - 178, now, '#c8383c');
     drawFlag(ctx, 750 + 184, 288 - 178, now, '#c8a03c');
 
     // pond sparkles
@@ -762,6 +920,14 @@ export class Town {
       const tw = Math.max(0, Math.sin(now * 2.2 + i * 2.8)) * 0.5;
       drawGlow(ctx, '#bfe8ff', px, py, 6, tw);
     }
+    // fountain water shimmer & gold orb gleam
+    for (let i = 0; i < 8; i++) {
+      const a = now * 1.4 + i * 0.785;
+      const rx = Math.cos(a) * 78, ry = Math.sin(a) * 34;
+      const tw = Math.max(0, Math.sin(now * 3 + i * 1.9)) * 0.55;
+      drawGlow(ctx, i % 3 === 0 ? '#ffffff' : '#8fd8ff', 750 + rx, 562 + ry, 7, tw);
+    }
+    drawGlow(ctx, '#ffe9a0', 750, 570 - 132, 26 + Math.sin(now * 2.4) * 4, 0.5);
     ctx.globalCompositeOperation = 'source-over';
 
     // characters, sorted by y (with shadows)

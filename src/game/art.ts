@@ -176,6 +176,39 @@ export function getBgTile(themeId = 'forest'): HTMLCanvasElement {
       g.restore();
     });
   }
+  // faint 2:1 iso tile seams — classic tiled-MMO ground structure
+  {
+    const TW = 128, TH = 64;
+    const seam = darken(theme.base, 0.28);
+    const lit = lighten(theme.base, 0.14);
+    for (let row = -1; row <= TILE / TH + 1; row++) {
+      for (let col = -1; col <= TILE / TW + 1; col++) {
+        const cx = col * TW + ((row % 2 + 2) % 2 ? TW / 2 : 0);
+        const cy = row * TH;
+        // occasional lighter tile
+        if (hash2(col * 3.1, row * 7.7, 11) > 0.72) {
+          g.beginPath();
+          g.moveTo(cx, cy - TH / 2);
+          g.lineTo(cx + TW / 2, cy);
+          g.lineTo(cx, cy + TH / 2);
+          g.lineTo(cx - TW / 2, cy);
+          g.closePath();
+          g.fillStyle = rgba(lit, 0.13);
+          g.fill();
+        }
+        // seams
+        g.beginPath();
+        g.moveTo(cx, cy - TH / 2);
+        g.lineTo(cx + TW / 2, cy);
+        g.moveTo(cx, cy - TH / 2);
+        g.lineTo(cx - TW / 2, cy);
+        g.strokeStyle = rgba(seam, 0.5);
+        g.lineWidth = 1.2;
+        g.stroke();
+      }
+    }
+  }
+
   // detail blades (grass / snow streaks / ash needles / moss)
   for (let i = 0; i < 2600; i++) {
     const x = rnd() * TILE, y = rnd() * TILE;
