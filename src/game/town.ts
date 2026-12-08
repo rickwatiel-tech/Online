@@ -4,6 +4,7 @@
 import { FORMS } from './data';
 import { drawCharacter } from './chars';
 import { Ctx, OUT, circle, darken, drawGlow, ell, lg, lighten, makeCanvas, mix, rg, rr, shape } from './art';
+import { art } from './art-assets';
 
 export interface TownNpc {
   id: 'wayfinder' | 'quartermaster' | 'armorer' | 'mentor';
@@ -30,7 +31,7 @@ export const TOWN_NPCS: TownNpc[] = [
     greet: 'Bring me your plunder and I will make it sing — or salvage it into something better.',
   },
   {
-    id: 'mentor', name: 'Mentor Seraphine', role: 'Rebirth & Classes', formId: 'priest', x: 750, y: 396, face: 1,
+    id: 'mentor', name: 'Mentor Seraphine', role: 'Rebirth & Classes', formId: 'priest', x: 750, y: 315, face: 1,
     greet: 'Master your form, and the Hall will grant you a rebirth beyond mortal limits.',
   },
 ];
@@ -882,6 +883,19 @@ export class Town {
     ctx.translate(W / 2, H / 2);
     ctx.scale(zoom, zoom);
     ctx.translate(-cx, -cy);
+    const hb = art('havenfall');
+    if (hb) {
+      // painted Havenfall scene (art pack) with a soft fountain shimmer
+      ctx.drawImage(hb, 0, 0, WORLD_W, WORLD_H);
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 8; i++) {
+        const a = now * 1.4 + i * 0.785;
+        const rx = Math.cos(a) * 86, ry = Math.sin(a) * 30;
+        const tw = Math.max(0, Math.sin(now * 3 + i * 1.9)) * 0.38;
+        drawGlow(ctx, i % 3 === 0 ? '#ffffff' : '#8fd8ff', 742 + rx, 465 + ry, 7, tw);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    } else {
     ctx.drawImage(layer, 0, 0, WORLD_W, WORLD_H);
 
     // animated glows
@@ -929,6 +943,7 @@ export class Town {
     }
     drawGlow(ctx, '#ffe9a0', 750, 570 - 132, 26 + Math.sin(now * 2.4) * 4, 0.5);
     ctx.globalCompositeOperation = 'source-over';
+    }
 
     // characters, sorted by y (with shadows)
     type Drawable = { y: number; draw: () => void };

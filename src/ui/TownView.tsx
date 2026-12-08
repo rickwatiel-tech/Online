@@ -39,6 +39,10 @@ function MapCard({ map, stats, selected, firstClear, onPick }: {
       }}
     >
       <div className="absolute inset-x-0 top-0 h-1" style={{ background: `linear-gradient(90deg, transparent, ${map.accent}, transparent)` }} />
+      <div className="relative h-24 overflow-hidden rounded-xl border border-white/10">
+        <img src={`assets/maps/${map.id}.png`} alt="" className="h-full w-full object-cover" draggable={false} />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0c0718]/60 to-transparent" />
+      </div>
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="font-display text-base font-bold text-white">{map.name}</div>

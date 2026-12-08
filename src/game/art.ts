@@ -126,6 +126,13 @@ const bgTiles: Record<string, HTMLCanvasElement> = {};
 export function getBgTile(themeId = 'forest'): HTMLCanvasElement {
   const cached = bgTiles[themeId];
   if (cached) return cached;
+  const bmp = art('ground_' + themeId);
+  if (bmp) {
+    const c = makeCanvas(TILE_PX, TILE_PX);
+    c.getContext('2d')!.drawImage(bmp, 0, 0, TILE_PX, TILE_PX);
+    bgTiles[themeId] = c;
+    return c;
+  }
   const theme = mapDef(themeId).theme;
   const c = makeCanvas(TILE_PX, TILE_PX);
   const g = c.getContext('2d')!;
@@ -366,6 +373,8 @@ export function getBgTile(themeId = 'forest'): HTMLCanvasElement {
 }
 
 // ---------- Props ----------
+import { art, onArt } from './art-assets';
+
 export interface PropSprite {
   canvas: HTMLCanvasElement;
   w: number;
@@ -624,11 +633,52 @@ export function buildProps() {
   props.crystal.glowColor = '#9a6cff';
   props.crystal.glowY = -22;
   props.crystal.glowR = 90;
+  patchPropArt();
 }
 
 // ---------- Themed prop variants ----------
 const propTintCache: Record<string, HTMLCanvasElement> = {};
 const KEEP_UNTINTED = new Set(['brazier', 'crystal', 'mush']);
+
+// ---- bitmap props from the art pack
+const PROP_ART: Record<string, [string, number, number]> = {
+  pine: ['prop_pine', 96, 128],
+  pine2: ['prop_pine', 72, 96],
+  tomb: ['prop_tomb', 56, 66],
+  tomb2: ['prop_tomb', 44, 52],
+  bush: ['prop_bush', 64, 58],
+  crystal: ['prop_crystal', 68, 70],
+};
+const propPatched = new Map<string, HTMLImageElement>();
+
+function patchPropArt() {
+  for (const id of Object.keys(PROP_ART)) {
+    const img = art(PROP_ART[id][0]);
+    if (!img || !props[id] || propPatched.get(id) === img) continue;
+    const w = PROP_ART[id][1], h = PROP_ART[id][2];
+    const Q = 2;
+    const c = makeCanvas(w * Q, h * Q);
+    const g = c.getContext('2d')!;
+    const scale = Math.min((w * Q) / img.width, (h * Q) / img.height);
+    const dw = img.width * scale, dh = img.height * scale;
+    g.drawImage(img, (w * Q - dw) / 2, h * Q - dh, dw, dh);
+    const base = props[id];
+    props[id] = {
+      canvas: c, w, h, ax: w / 2, ay: h - 6,
+      glowColor: base.glowColor, glowY: base.glowY, glowR: base.glowR,
+    };
+    propPatched.set(id, img);
+    for (const k of Object.keys(propTintCache)) {
+      if (k.endsWith(':' + id)) delete propTintCache[k];
+    }
+  }
+}
+
+onArt((name) => {
+  if (name.startsWith('ground_')) delete bgTiles[name.slice(7)];
+  if (name.startsWith('loot_')) lootCache.clear();
+  if (name.startsWith('prop_')) patchPropArt();
+});
 
 /** Returns the prop sprite, tinted/snow-capped to match the given map theme. */
 export function getProp(id: string, themeId = 'forest'): PropSprite {
@@ -865,7 +915,9 @@ export function getLootSprite(slot: string, rarity: number, color: string): Pick
     g.stroke();
     g.save();
     g.scale(0.92, 0.92);
-    lootGlyph(g, slot, color);
+    const icon = art('loot_' + slot);
+    if (icon) g.drawImage(icon, -13, -13, 26, 26);
+    else lootGlyph(g, slot, color);
     g.restore();
   });
   lootCache.set(key, spr);

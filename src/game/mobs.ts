@@ -1,5 +1,6 @@
 // Pre-rendered enemy sprites (2 animation frames + white hit-flash variants)
 import { Ctx, OUT, circle, darken, drawGlow, ell, lg, lighten, makeCanvas, rg, rgba, rr, shape } from './art';
+import { art, onArt } from './art-assets';
 
 export interface MobSprite {
   frames: HTMLCanvasElement[];
@@ -1089,6 +1090,38 @@ const DEFS: Record<string, { fn: Fn; r: number; k: number; q: number }> = {
   bonespider: { fn: (g, r, f) => spider(g, r, f, '#c8c0d8', '#6a6280', '#8aff9a'), r: 11, k: 4.0, q: 3 },
 };
 
+// ---- bitmap sprites from the art pack replace the procedural frames when loaded
+const artPatched = new Map<string, HTMLImageElement>();
+
+function mobArtFrames(img: HTMLImageElement, size: number, r: number) {
+  const scale = (size * (r >= 38 ? 1.0 : 1.18)) / Math.max(img.width, img.height);
+  const dw = img.width * scale, dh = img.height * scale;
+  const dx = (size - dw) / 2, dy = size / 2 + r * 0.45 - dh;
+  const c = makeCanvas(size, size);
+  const g = c.getContext('2d')!;
+  g.drawImage(img, dx, dy, dw, dh);
+  const w = makeCanvas(size, size);
+  const wg = w.getContext('2d')!;
+  wg.drawImage(c, 0, 0);
+  wg.globalCompositeOperation = 'source-atop';
+  wg.fillStyle = 'rgba(255,255,255,0.85)';
+  wg.fillRect(0, 0, w.width, w.height);
+  return { frames: [c, c], flash: [w, w] };
+}
+
+export function patchMobArt() {
+  for (const id of Object.keys(mobs)) {
+    const img = art('mob_' + id);
+    if (!img || artPatched.get(id) === img) continue;
+    const spr = mobs[id];
+    const f = mobArtFrames(img, spr.size, DEFS[id].r);
+    spr.frames = f.frames;
+    spr.flash = f.flash;
+    artPatched.set(id, img);
+  }
+}
+onArt(() => patchMobArt());
+
 export function buildMobs() {
   if (mobs.bat) return;
   for (const id of Object.keys(DEFS)) {
@@ -1113,4 +1146,5 @@ export function buildMobs() {
     }
     mobs[id] = { frames, flash, size };
   }
+  patchMobArt();
 }

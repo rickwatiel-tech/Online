@@ -1,0 +1,112 @@
+// Bitmap art pack (public/assets). Images load asynchronously; renderers prefer
+// them and fall back to the procedural art until each one arrives.
+// Name scheme: hero_<cls>, mob_<enemyId>, boss_<bossId>, prop_<propId>, loot_<slot>,
+//             ground_<mapId>, havenfall.
+
+const A = 'assets/';
+
+const MANIFEST: Record<string, string> = {
+  // heroes
+  hero_squire: A + 'sprites/hero_knight.png',
+  hero_mage: A + 'sprites/hero_mage.png',
+  hero_thief: A + 'sprites/hero_rogue.png',
+  hero_archer: A + 'sprites/hero_archer.png',
+  hero_priest: A + 'sprites/hero_priest.png',
+  // monsters
+  mob_bat: A + 'sprites/enemy_bat.png',
+  mob_slime: A + 'sprites/enemy_slime.png',
+  mob_skeleton: A + 'sprites/enemy_skeleton.png',
+  mob_ghost: A + 'sprites/enemy_ghost.png',
+  mob_golem: A + 'sprites/enemy_golem.png',
+  mob_imp: A + 'sprites/enemy_fire_imp.png',
+  mob_spider: A + 'sprites/enemy_spider.png',
+  mob_bonespider: A + 'mobs/mob_07.png',
+  mob_frostwolf: A + 'sprites/enemy_ice_wolf.png',
+  mob_wolf: A + 'mobs/mob_25.png',
+  mob_cultist: A + 'mobs/mob_14.png',
+  mob_orc: A + 'mobs/mob_02.png',
+  mob_shroom: A + 'mobs/mob_15.png',
+  mob_treant: A + 'mobs/mob_26.png',
+  mob_snowbat: A + 'sprites/enemy_bat.png',
+  mob_iceslime: A + 'mobs/mob_10.png',
+  mob_frostshade: A + 'mobs/mob_03.png',
+  mob_yeti: A + 'mobs/mob_21.png',
+  mob_cinderhound: A + 'mobs/mob_27.png',
+  mob_magmagolem: A + 'mobs/mob_17.png',
+  mob_mummy: A + 'mobs/mob_18.png',
+  mob_gargoyle: A + 'mobs/mob_29.png',
+  // bosses
+  mob_slimeking: A + 'sprites/enemy_slime.png',
+  mob_colossus: A + 'bosses/boss_colossus.png',
+  mob_demon: A + 'bosses/boss_demon.png',
+  mob_reaper: A + 'bosses/boss_reaper.png',
+  mob_frostwraith: A + 'bosses/boss_frostwraith.png',
+  mob_icegiant: A + 'bosses/boss_icegiant.png',
+  mob_magmatitan: A + 'bosses/boss_magmatitan.png',
+  // props
+  prop_pine: A + 'sprites/prop_pine_tree.png',
+  prop_pine2: A + 'sprites/prop_pine_tree.png',
+  prop_tomb: A + 'sprites/prop_tombstone.png',
+  prop_tomb2: A + 'sprites/prop_tombstone.png',
+  prop_bush: A + 'sprites/prop_flowering_bush.png',
+  prop_crystal: A + 'sprites/prop_ice_crystals.png',
+  // loot icons (equipment sheet cells)
+  loot_sword: A + 'icons/equip_01.png',
+  loot_dagger: A + 'icons/equip_00.png',
+  loot_wand: A + 'icons/equip_05.png',
+  loot_bow: A + 'icons/equip_15.png',
+  loot_mace: A + 'icons/equip_08.png',
+  loot_spear: A + 'icons/equip_04.png',
+  loot_helm: A + 'icons/equip_06.png',
+  loot_hood: A + 'icons/equip_07.png',
+  loot_crown: A + 'icons/equip_09.png',
+  loot_circlet: A + 'icons/equip_09.png',
+  loot_plate: A + 'icons/equip_10.png',
+  loot_robe: A + 'icons/equip_13.png',
+  loot_vest: A + 'icons/equip_11.png',
+  loot_mail: A + 'icons/equip_17.png',
+  loot_cloak: A + 'icons/equip_13.png',
+  loot_boots: A + 'icons/equip_18.png',
+  loot_greaves: A + 'icons/equip_20.png',
+  loot_sandals: A + 'icons/equip_21.png',
+  loot_treads: A + 'icons/equip_22.png',
+  loot_ring: A + 'icons/equip_19.png',
+  loot_amulet: A + 'icons/equip_19.png',
+  loot_trinket: A + 'icons/equip_35.png',
+  // ground tiles
+  ground_forest: A + 'ground/forest.png',
+  ground_tundra: A + 'ground/tundra.png',
+  ground_ashlands: A + 'ground/ashlands.png',
+  ground_crypt: A + 'ground/crypt.png',
+  // town backdrop
+  havenfall: A + 'havenfall.jpg',
+};
+
+const loaded: Record<string, HTMLImageElement> = {};
+const listeners: Array<(name: string) => void> = [];
+
+function start() {
+  if (typeof Image === 'undefined') return; // non-browser (tests) -> procedural fallback
+  for (const [name, url] of Object.entries(MANIFEST)) {
+    const img = new Image();
+    img.onload = () => {
+      // test environments may wrap a native drawable in `_native`
+      const nat = (img as unknown as { _native?: HTMLImageElement })._native;
+      loaded[name] = nat || img;
+      for (const fn of listeners) fn(name);
+    };
+    img.src = url;
+  }
+}
+
+/** The loaded bitmap for `name`, or null while/if unavailable. */
+export function art(name: string): HTMLImageElement | null {
+  return loaded[name] || null;
+}
+
+/** Called with the name of each bitmap as it finishes loading. */
+export function onArt(fn: (name: string) => void) {
+  listeners.push(fn);
+}
+
+start();
