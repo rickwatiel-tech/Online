@@ -87,12 +87,12 @@ export const MAPS: Record<string, MapDef> = {
       [0.2, 'pine'], [0.36, 'pine2'], [0.44, 'dead'], [0.54, 'tomb'], [0.6, 'tomb2'], [0.7, 'rock'],
       [0.8, 'bush'], [0.86, 'mush'], [0.9, 'bones'], [0.95, 'brazier'], [1.01, 'crystal'],
     ],
-    enemies: { bat: 6, slime: 5, skeleton: 5, ghost: 4, cultist: 3, orc: 3.5, imp: 3, golem: 0.9 },
+    enemies: { bat: 6, slime: 5, wolf: 4.5, shroom: 4, spider: 4 },
     rings: [
-      [35, 'bat', 16], [130, 'slime', 14], [150, 'bat', 26], [240, 'skeleton', 20],
-      [300, 'ghost', 22], [420, 'imp', 20], [480, 'orc', 14],
+      [35, 'bat', 16], [130, 'slime', 14], [150, 'bat', 26], [240, 'wolf', 12],
+      [300, 'spider', 18], [420, 'shroom', 16], [480, 'wolf', 16],
     ],
-    bosses: [[180, 'slimeking'], [360, 'colossus'], [540, 'demon'], [600, 'reaper']],
+    bosses: [[180, 'slimeking'], [360, 'treant'], [540, 'slimeking'], [600, 'treant']],
   },
 
   tundra: {
@@ -127,12 +127,12 @@ export const MAPS: Record<string, MapDef> = {
       [0.18, 'pine'], [0.34, 'pine2'], [0.46, 'dead'], [0.56, 'rock'], [0.66, 'tomb'],
       [0.74, 'bush'], [0.82, 'bones'], [0.9, 'crystal'], [0.96, 'brazier'], [1.01, 'tomb2'],
     ],
-    enemies: { bat: 4, slime: 3, skeleton: 4, ghost: 5.5, cultist: 3, orc: 3, imp: 3, golem: 1.3 },
+    enemies: { snowbat: 5, iceslime: 4.5, frostwolf: 4, frostshade: 4, yeti: 2.5 },
     rings: [
-      [35, 'ghost', 14], [130, 'bat', 22], [160, 'slime', 16], [250, 'skeleton', 22],
-      [310, 'ghost', 26], [430, 'imp', 22], [500, 'golem', 8],
+      [35, 'frostshade', 12], [130, 'snowbat', 22], [160, 'iceslime', 16], [250, 'frostwolf', 14],
+      [310, 'frostshade', 22], [430, 'frostwolf', 20], [500, 'yeti', 10],
     ],
-    bosses: [[180, 'colossus'], [360, 'slimeking'], [540, 'demon'], [600, 'reaper']],
+    bosses: [[180, 'icegiant'], [360, 'frostwraith'], [540, 'icegiant'], [600, 'frostwraith']],
   },
 
   ashlands: {
@@ -166,12 +166,12 @@ export const MAPS: Record<string, MapDef> = {
       [0.16, 'dead'], [0.3, 'rock'], [0.44, 'bones'], [0.56, 'tomb'], [0.66, 'brazier'],
       [0.76, 'dead'], [0.86, 'rock'], [0.93, 'crystal'], [0.97, 'mush'], [1.01, 'tomb2'],
     ],
-    enemies: { bat: 3, slime: 2, skeleton: 3, ghost: 2, cultist: 4, orc: 5, imp: 5.5, golem: 1.5 },
+    enemies: { imp: 4, orc: 4.5, cultist: 4, magmagolem: 1.2, cinderhound: 5 },
     rings: [
-      [35, 'imp', 14], [130, 'orc', 12], [160, 'bat', 20], [250, 'cultist', 16],
-      [310, 'imp', 26], [430, 'orc', 18], [500, 'golem', 10],
+      [35, 'cinderhound', 12], [130, 'orc', 12], [160, 'imp', 18], [250, 'cultist', 16],
+      [310, 'cinderhound', 22], [430, 'orc', 18], [500, 'magmagolem', 8],
     ],
-    bosses: [[180, 'demon'], [360, 'colossus'], [540, 'slimeking'], [600, 'reaper']],
+    bosses: [[180, 'demon'], [360, 'magmatitan'], [540, 'demon'], [600, 'magmatitan']],
   },
 
   crypt: {
@@ -205,12 +205,12 @@ export const MAPS: Record<string, MapDef> = {
       [0.14, 'tomb'], [0.3, 'tomb2'], [0.42, 'dead'], [0.52, 'bones'], [0.62, 'mush'],
       [0.72, 'rock'], [0.8, 'pine2'], [0.88, 'crystal'], [0.95, 'brazier'], [1.01, 'tomb'],
     ],
-    enemies: { bat: 3, slime: 1.5, skeleton: 6, ghost: 5, cultist: 5, orc: 3, imp: 2, golem: 1.8 },
+    enemies: { skeleton: 5.5, ghost: 4.5, mummy: 5, gargoyle: 4, bonespider: 4.5 },
     rings: [
-      [35, 'skeleton', 14], [130, 'ghost', 18], [160, 'bat', 22], [250, 'cultist', 18],
-      [310, 'skeleton', 26], [430, 'ghost', 26], [500, 'golem', 12],
+      [35, 'skeleton', 14], [130, 'bonespider', 18], [160, 'mummy', 18], [250, 'gargoyle', 14],
+      [310, 'skeleton', 26], [430, 'ghost', 22], [500, 'gargoyle', 18],
     ],
-    bosses: [[180, 'colossus'], [360, 'demon'], [540, 'colossus'], [600, 'reaper']],
+    bosses: [[180, 'colossus'], [360, 'reaper'], [540, 'colossus'], [600, 'reaper']],
   },
 };
 

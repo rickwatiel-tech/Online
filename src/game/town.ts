@@ -18,19 +18,19 @@ export interface TownNpc {
 
 export const TOWN_NPCS: TownNpc[] = [
   {
-    id: 'wayfinder', name: 'Wayfinder Elowen', role: 'Choose a destination', formId: 'mage', x: 750, y: 830, face: -1,
+    id: 'wayfinder', name: 'Wayfinder Elowen', role: 'Maps & Expeditions', formId: 'mage', x: 750, y: 830, face: -1,
     greet: 'The waystones are lit, wanderer. Tell me — where does your path lead tonight?',
   },
   {
-    id: 'quartermaster', name: 'Quartermaster Rook', role: 'Permanent blessings', formId: 'thief', x: 1022, y: 618, face: -1,
+    id: 'quartermaster', name: 'Quartermaster Rook', role: 'Merchant & Blessings', formId: 'thief', x: 1022, y: 618, face: -1,
     greet: 'Coin spends the same no matter where you come back from. Care to invest in a few blessings?',
   },
   {
-    id: 'armorer', name: 'Armorer Brom', role: 'Gear & upgrades', formId: 'squire', x: 478, y: 618, face: 1,
+    id: 'armorer', name: 'Armorer Brom', role: 'Blacksmith & Gear', formId: 'squire', x: 478, y: 618, face: 1,
     greet: 'Bring me your plunder and I will make it sing — or salvage it into something better.',
   },
   {
-    id: 'mentor', name: 'Mentor Seraphine', role: 'Classes & rebirth', formId: 'priest', x: 750, y: 396, face: 1,
+    id: 'mentor', name: 'Mentor Seraphine', role: 'Rebirth & Classes', formId: 'priest', x: 750, y: 396, face: 1,
     greet: 'Master your form, and the Hall will grant you a rebirth beyond mortal limits.',
   },
 ];
@@ -56,7 +56,7 @@ const COLLIDERS: Rect[] = [
 ];
 
 const LAMPS: [number, number][] = [
-  [620, 420], [880, 420], [620, 740], [880, 740], [660, 336], [840, 336],
+  [640, 470], [860, 470], [640, 700], [860, 700], [520, 330], [980, 330],
 ];
 
 const CHIMNEYS: [number, number][] = [
@@ -74,13 +74,191 @@ function softShadow(g: Ctx, rx: number, ry: number, a = 0.35) {
   g.fill();
 }
 
+/** Cobblestone pavement with rounded, slightly jittered stones (like a classic MMO town square). */
+function drawCobble(g: Ctx, x0: number, y0: number, x1: number, y1: number) {
+  const tones = ['#e9e3d7', '#ded5c6', '#f3eee5', '#d3c9b9', '#e6ddcf', '#d8cebe'];
+  g.fillStyle = '#a29684';
+  g.fillRect(x0, y0, x1 - x0, y1 - y0);
+  const sw = 62, sh = 44;
+  for (let row = 0; y0 + row * sh < y1 + sh; row++) {
+    for (let col = 0; x0 + col * sw < x1 + sw; col++) {
+      const h = hash2f(col * 13.7 + row * 71.3, 5);
+      const px = x0 + col * sw + (row % 2) * sw * 0.5 + (h - 0.5) * 10;
+      const py = y0 + row * sh + (hash2f(col * 31.1 + row * 17.7, 6) - 0.5) * 8;
+      const w = sw - 8 - h * 8, hh = sh - 7 - h * 6;
+      if (px > x1 + 8 || py > y1 + 8) continue;
+      rr(g, px, py, w, hh, Math.min(w, hh) * 0.42);
+      g.fillStyle = tones[Math.floor(h * tones.length) % tones.length];
+      g.fill();
+      g.strokeStyle = 'rgba(96,86,72,0.55)';
+      g.lineWidth = 2.2;
+      g.stroke();
+      // top-left highlight
+      g.strokeStyle = 'rgba(255,255,255,0.35)';
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.moveTo(px + w * 0.18, py + 3);
+      g.lineTo(px + w * 0.75, py + 3);
+      g.stroke();
+    }
+  }
+}
+
+/** Green lawn panel with dense flowers. */
+function drawLawn(g: Ctx, x: number, y: number, w: number, h: number, seed: number) {
+  rr(g, x, y, w, h, 26);
+  shape(g, lg(g, x, y, x, y + h, '#67c455', '#3f9440'), 2, '#2c6a2c');
+  // grass texture
+  for (let i = 0; i < 90; i++) {
+    const gx = x + 10 + hash2f(seed + i, 1) * (w - 20);
+    const gy = y + 10 + hash2f(seed + i, 2) * (h - 20);
+    g.strokeStyle = i % 3 === 0 ? 'rgba(120,220,110,0.8)' : 'rgba(46,120,50,0.7)';
+    g.lineWidth = 1.6;
+    g.beginPath();
+    g.moveTo(gx, gy);
+    g.lineTo(gx + (hash2f(seed + i, 3) - 0.5) * 8, gy - 7);
+    g.stroke();
+  }
+  // flowers
+  const cols = ['#ff7ab0', '#ffe14a', '#ffffff', '#b08cff', '#ff6a5a', '#6ad8ff', '#ffa63c'];
+  for (let i = 0; i < 42; i++) {
+    const fx = x + 12 + hash2f(seed + i * 3, 4) * (w - 24);
+    const fy = y + 12 + hash2f(seed + i * 3, 5) * (h - 24);
+    const col = cols[Math.floor(hash2f(seed + i * 3, 6) * cols.length) % cols.length];
+    g.fillStyle = col;
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2;
+      circle(g, fx + Math.cos(a) * 3.4, fy + Math.sin(a) * 3.4, 2.6);
+      g.fill();
+    }
+    g.fillStyle = '#ffd24a';
+    circle(g, fx, fy, 2);
+    g.fill();
+  }
+}
+
+/** Black iron fence around a lawn: posts + rails + X-braces. */
+function drawIronFence(g: Ctx, x: number, y: number, w: number, h: number) {
+  const post = (px: number, py: number) => {
+    rr(g, px - 3, py - 22, 6, 22, 2);
+    shape(g, lg(g, px, py - 22, px, py, '#4a4a56', '#1e1e28'), 1.3);
+    circle(g, px, py - 24, 3.4);
+    shape(g, '#2c2c38', 1.1);
+  };
+  const rail = (ax: number, ay: number, bx: number, by: number) => {
+    for (const off of [-13, -6]) {
+      g.strokeStyle = '#26262e';
+      g.lineWidth = 3.4;
+      g.beginPath();
+      g.moveTo(ax, ay + off);
+      g.lineTo(bx, by + off);
+      g.stroke();
+    }
+    const len = Math.hypot(bx - ax, by - ay);
+    const n = Math.max(1, Math.round(len / 44));
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      post(ax + (bx - ax) * t, ay + (by - ay) * t);
+    }
+  };
+  rail(x, y, x + w, y);
+  rail(x, y + h, x + w, y + h);
+  rail(x, y, x, y + h);
+  rail(x + w, y, x + w, y + h);
+}
+
+/** Big festive tree with ornaments, garland and a golden topper. */
+function drawFestiveTree(g: Ctx, x: number, y: number) {
+  g.save();
+  g.translate(x, y);
+  softShadow(g, 90, 22, 0.32);
+  // trunk
+  rr(g, -16, -64, 32, 66, 6);
+  shape(g, lg(g, -16, -64, 16, 0, '#6a4a2c', '#3c2818'), 2);
+  // foliage layers
+  const layers: [number, number, number][] = [[-60, 118, 86], [-140, 100, 82], [-212, 80, 76], [-276, 56, 70]];
+  for (const [ly, lw, lh] of layers) {
+    g.beginPath();
+    g.moveTo(0, ly - lh);
+    g.quadraticCurveTo(lw * 0.55, ly - lh * 0.35, lw, ly);
+    g.quadraticCurveTo(0, ly - 22, -lw, ly);
+    g.quadraticCurveTo(-lw * 0.55, ly - lh * 0.35, 0, ly - lh);
+    g.closePath();
+    shape(g, lg(g, 0, ly - lh, 0, ly, '#3fa34c', '#1c5c28'), 2.4);
+    g.strokeStyle = 'rgba(190,255,190,0.28)';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(0, ly - lh + 6);
+    g.quadraticCurveTo(-lw * 0.35, ly - lh * 0.35, -lw * 0.85, ly - 8);
+    g.stroke();
+  }
+  // gold garland
+  g.strokeStyle = '#e8b83c';
+  g.lineWidth = 5;
+  g.beginPath();
+  for (const [ly, lw] of [[-60, 118], [-140, 100], [-212, 80]] as [number, number][]) {
+    g.moveTo(-lw * 0.82, ly - 14);
+    g.quadraticCurveTo(0, ly + 26, lw * 0.82, ly - 14);
+  }
+  g.stroke();
+  // ornaments
+  const orn = ['#ff4a5a', '#ffd24a', '#4a9aff', '#ff8a3c', '#b06aff', '#ffffff'];
+  for (let i = 0; i < 26; i++) {
+    const layer = i % 4;
+    const [ly, lw] = [[-60, 118], [-140, 100], [-212, 80], [-276, 56]][layer] as [number, number];
+    const a = hash2f(i, 8) * Math.PI * 2;
+    const rx = Math.cos(a) * lw * 0.8 * (0.5 + hash2f(i, 9) * 0.5);
+    const ry = ly + (hash2f(i, 10) - 0.35) * 60;
+    const col = orn[i % orn.length];
+    circle(g, rx, ry, 7.5);
+    shape(g, col, 1.4);
+    g.fillStyle = 'rgba(255,255,255,0.5)';
+    circle(g, rx - 2, ry - 2.4, 2.2);
+    g.fill();
+  }
+  // topper star
+  g.save();
+  g.translate(0, -348);
+  g.fillStyle = '#ffd24a';
+  g.strokeStyle = '#a8760a';
+  g.lineWidth = 2;
+  g.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? 26 : 11;
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const px = Math.cos(a) * r, py = Math.sin(a) * r;
+    if (i === 0) g.moveTo(px, py);
+    else g.lineTo(px, py);
+  }
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.restore();
+  // gifts
+  const gift = (gx: number, gy: number, w: number, h: number, col: string, ribbon: string) => {
+    rr(g, gx - w / 2, gy - h, w, h, 4);
+    shape(g, lg(g, gx, gy - h, gx, gy, col, darken(col, 0.28)), 1.6);
+    g.fillStyle = ribbon;
+    g.fillRect(gx - w * 0.09, gy - h, w * 0.18, h);
+    g.fillRect(gx - w / 2, gy - h * 0.62, w, h * 0.16);
+    circle(g, gx, gy - h, 4.2);
+    shape(g, ribbon, 1.1);
+  };
+  gift(-88, 4, 38, 30, '#d83a4a', '#ffd24a');
+  gift(-52, 10, 28, 22, '#3a7ad8', '#ffffff');
+  gift(58, 6, 34, 26, '#3fae52', '#ff8ab0');
+  gift(92, 10, 26, 20, '#c85ad8', '#ffe14a');
+  gift(8, 14, 30, 22, '#e8862c', '#ffffff');
+  g.restore();
+}
+
 function drawTree(g: Ctx, x: number, y: number, s: number, hue: number) {
   g.save();
   g.translate(x, y);
-  softShadow(g, 26 * s, 8 * s, 0.38);
+  softShadow(g, 26 * s, 8 * s, 0.32);
   rr(g, -5 * s, -26 * s, 10 * s, 28 * s, 3);
   shape(g, lg(g, -5, 0, 5, 0, '#5a3c28', '#33231a'), 1.6);
-  const c1 = mix('#3a8f4a', '#58a852', hue), c2 = mix('#1c4226', '#2c5a2e', hue);
+  const c1 = mix('#43a855', '#6cc462', hue), c2 = mix('#245c2e', '#38763a', hue);
   for (const [bx, by, br] of [[-16, -34, 22], [16, -36, 21], [0, -56, 26], [-2, -26, 20]] as [number, number, number][]) {
     circle(g, bx * s, by * s, br * s);
     shape(g, lg(g, bx * s - br * s, (by - br) * s, bx * s + br * s, (by + br) * s, c1, c2), 1.8);
@@ -146,30 +324,6 @@ function drawHouse(g: Ctx, x: number, y: number, w: number, h: number, roof: str
   g.restore();
 }
 
-function drawWell(g: Ctx, x: number, y: number) {
-  g.save();
-  g.translate(x, y);
-  softShadow(g, 46, 14, 0.35);
-  ell(g, 0, 0, 42, 24);
-  shape(g, lg(g, 0, -24, 0, 24, '#8d8478', '#5c554c'), 2);
-  ell(g, 0, -4, 32, 17);
-  shape(g, '#243a4c', 1.8);
-  ell(g, 0, -4, 32, 17);
-  g.fillStyle = '#3a6288';
-  g.fill();
-  for (const px of [-30, 30]) {
-    rr(g, px - 4, -58, 8, 58, 3);
-    shape(g, lg(g, px - 4, -58, px + 4, 0, '#6a4a2e', '#3c2818'), 1.6);
-  }
-  // little roof
-  g.beginPath();
-  g.moveTo(-44, -58);
-  g.lineTo(0, -82);
-  g.lineTo(44, -58);
-  g.closePath();
-  shape(g, lg(g, 0, -82, 0, -58, '#a8482c', '#6e2c18'), 1.8);
-  g.restore();
-}
 
 function drawSmithy(g: Ctx, x: number, y: number) {
   drawHouse(g, x, y, 258, 188, '#8a3020', '#7a6248');
@@ -392,57 +546,39 @@ function buildTownLayer(): HTMLCanvasElement {
   const g = c.getContext('2d')!;
   g.scale(Q, Q);
 
-  // grass base + texture
-  g.fillStyle = '#2c4a35';
-  g.fillRect(0, 0, WORLD_W, WORLD_H);
-  for (let i = 0; i < 1400; i++) {
-    const x = (i * 137.5) % WORLD_W;
-    const y = (i * 89.7) % WORLD_H;
-    const tone = (i * 0.618) % 1;
-    g.fillStyle = tone < 0.4 ? 'rgba(63,107,72,0.5)' : tone < 0.75 ? 'rgba(47,90,60,0.5)' : 'rgba(86,128,79,0.4)';
-    ell(g, x, y, 3 + tone * 5, 2 + tone * 3);
-    g.fill();
-  }
+  // cobblestone pavement everywhere (bright MMO town-square look)
+  drawCobble(g, -20, -20, WORLD_W + 20, WORLD_H + 20);
 
-  // paths
-  const pathCol = '#8a7250';
-  const pathGrad = lg(g, 690, 0, 810, 0, lighten(pathCol, 0.08), darken(pathCol, 0.12));
-  rr(g, 690, -20, 120, WORLD_H + 40, 10);
-  shape(g, pathGrad, 0, 'transparent');
-  rr(g, -20, 520, WORLD_W + 40, 100, 10);
-  shape(g, pathGrad, 0, 'transparent');
-  circle(g, 750, 570, 210);
-  shape(g, pathGrad, 0, 'transparent');
-  // path speckles
-  for (let i = 0; i < 260; i++) {
-    const x = (i * 211.3) % WORLD_W;
-    const y = (i * 173.9) % WORLD_H;
-    const onPath = (x > 682 && x < 818) || (y > 512 && y < 628) || (x - 750) ** 2 + (y - 570) ** 2 < 210 * 210;
-    if (!onPath) continue;
-    g.fillStyle = i % 3 === 0 ? 'rgba(120,100,72,0.6)' : 'rgba(160,138,100,0.5)';
-    ell(g, x, y, 3.2, 2.2);
-    g.fill();
-  }
-  // path edging
-  g.strokeStyle = 'rgba(62,48,30,0.55)';
-  g.lineWidth = 3;
-  g.beginPath();
-  g.moveTo(690, 0); g.lineTo(690, WORLD_H);
-  g.moveTo(810, 0); g.lineTo(810, WORLD_H);
-  g.moveTo(0, 520); g.lineTo(WORLD_W, 520);
-  g.moveTo(0, 620); g.lineTo(WORLD_W, 620);
-  g.stroke();
+  // circular plaza medallion around the great tree
+  circle(g, 750, 585, 235);
+  shape(g, 'rgba(255,255,255,0.10)', 5, 'rgba(120,108,90,0.55)');
+  circle(g, 750, 585, 158);
+  shape(g, 'rgba(255,255,255,0.07)', 3.5, 'rgba(120,108,90,0.45)');
+  circle(g, 750, 585, 66);
+  shape(g, 'rgba(255,255,255,0.09)', 3, 'rgba(120,108,90,0.45)');
+
+  // garden lawns with black iron fences
+  const lawns: [number, number, number, number][] = [
+    [460, 380, 170, 200], [870, 380, 170, 200],
+    [40, 620, 140, 220], [1330, 620, 130, 220],
+    [560, 320, 380, 88],
+    [420, 880, 155, 118], [925, 880, 155, 118],
+  ];
+  lawns.forEach(([lx, ly, lw, lh], i) => {
+    drawLawn(g, lx, ly, lw, lh, i * 97 + 13);
+    drawIronFence(g, lx - 10, ly - 10, lw + 20, lh + 20);
+  });
 
   // buildings & scenery
   drawHall(g, 750, 288);
   drawSmithy(g, 309, 620);
   drawMarket(g, 1199, 612);
   drawGate(g, 750, 1020);
-  drawWell(g, 750, 561);
-  drawHouse(g, 334, 270, 192, 152, '#3c6e8a', '#7a6248');
-  drawHouse(g, 1174, 260, 192, 152, '#8a5c2c', '#6e5a42');
-  drawHouse(g, 289, 950, 182, 138, '#5c7a3c', '#7a6248');
-  drawHouse(g, 1219, 950, 182, 138, '#7a3c5c', '#6e5a42');
+  drawFestiveTree(g, 750, 585);
+  drawHouse(g, 334, 270, 192, 152, '#4a7ea0', '#b09172');
+  drawHouse(g, 1174, 260, 192, 152, '#b06a34', '#c2a480');
+  drawHouse(g, 289, 950, 182, 138, '#6a9a44', '#b09172');
+  drawHouse(g, 1219, 950, 182, 138, '#a04a72', '#c2a480');
 
   // pond
   g.save();
@@ -472,31 +608,6 @@ function buildTownLayer(): HTMLCanvasElement {
 
   // lamp posts
   for (const [lx, ly] of LAMPS) drawLamp(g, lx, ly);
-
-  // bushes, flowers, rocks
-  for (let i = 0; i < 26; i++) {
-    const x = 40 + ((i * 331.7) % (WORLD_W - 80));
-    const y = 40 + ((i * 227.3) % (WORLD_H - 80));
-    const nearPath = (x > 660 && x < 840) || (y > 495 && y < 645) || (x - 750) ** 2 + (y - 570) ** 2 < 230 * 230;
-    const inHouse = COLLIDERS.some((r) => x > r.x - 30 && x < r.x + r.w + 30 && y > r.y - 30 && y < r.y + r.h + 30);
-    if (nearPath || inHouse) continue;
-    if (i % 3 === 0) {
-      circle(g, x, y, 14);
-      shape(g, lg(g, x, y - 14, x, y + 14, '#2f6a3c', '#1c3c22'), 1.6);
-      circle(g, x - 10, y + 4, 10);
-      shape(g, '#2c5c36', 1.4);
-    } else if (i % 3 === 1) {
-      for (let k = 0; k < 4; k++) {
-        const fx = x + Math.sin(i * 3 + k * 1.7) * 12, fy = y + Math.cos(i * 2 + k * 2.1) * 10;
-        g.fillStyle = ['#d9c7ff', '#fff2a8', '#ffb3c8'][k % 3];
-        circle(g, fx, fy, 3);
-        g.fill();
-      }
-    } else {
-      ell(g, x, y, 12, 8);
-      shape(g, lg(g, x - 12, y - 8, x + 12, y + 8, '#8d8478', '#5c554c'), 1.5);
-    }
-  }
 
   // fences along the edges
   const fence = (x0: number, y0: number, x1: number, y1: number) => {
@@ -703,38 +814,37 @@ export class Town {
     ctx.fill();
     for (const d of drawables) d.draw();
 
-    // name tags
+    // name + role labels, always visible (classic MMO town style)
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.lineJoin = 'round';
     for (const n of TOWN_NPCS) {
-      const dist = Math.hypot(n.x - P.x, n.y - P.y);
-      const a = clamp(1 - (dist - 130) / 240, 0.18, 1);
       const near = this.nearNpc?.id === n.id;
-      ctx.save();
-      ctx.globalAlpha = a;
-      ctx.textAlign = 'center';
-      ctx.font = '800 15px "Trebuchet MS", sans-serif';
-      const label = n.name;
-      const wpx = ctx.measureText(label).width + 20;
-      rr(ctx, n.x - wpx / 2, n.y - 96, wpx, 24, 8);
-      ctx.fillStyle = near ? 'rgba(255,210,74,0.92)' : 'rgba(16,10,28,0.78)';
-      ctx.fill();
-      if (near) {
-        ctx.strokeStyle = 'rgba(255,240,180,0.9)';
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-      }
-      ctx.fillStyle = near ? '#2a1a00' : '#ffe9a0';
-      ctx.fillText(label, n.x, n.y - 79);
-      if (near) {
-        ctx.font = '600 12px "Trebuchet MS", sans-serif';
-        const roleW = ctx.measureText(n.role).width + 18;
-        rr(ctx, n.x - roleW / 2, n.y - 68, roleW, 20, 7);
-        ctx.fillStyle = 'rgba(16,10,28,0.85)';
-        ctx.fill();
-        ctx.fillStyle = '#c8b8ff';
-        ctx.fillText(n.role, n.x, n.y - 53);
-      }
-      ctx.restore();
+      // name
+      ctx.font = '800 17px "Trebuchet MS", sans-serif';
+      ctx.lineWidth = 4.5;
+      ctx.strokeStyle = 'rgba(10,6,18,0.92)';
+      ctx.strokeText(n.name, n.x, n.y - 106);
+      ctx.fillStyle = near ? '#ffe27a' : '#ffffff';
+      ctx.fillText(n.name, n.x, n.y - 106);
+      // role
+      ctx.font = '700 13px "Trebuchet MS", sans-serif';
+      ctx.lineWidth = 3.6;
+      ctx.strokeText(n.role, n.x, n.y - 89);
+      ctx.fillStyle = near ? '#ffd54a' : '#d8d2ec';
+      ctx.fillText(n.role, n.x, n.y - 89);
     }
+    // player label (their current form)
+    const pForm = FORMS[this.formId];
+    if (pForm) {
+      ctx.font = '800 15px "Trebuchet MS", sans-serif';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(10,6,18,0.92)';
+      ctx.strokeText(pForm.name, P.x, P.y - 88);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(pForm.name, P.x, P.y - 88);
+    }
+    ctx.restore();
 
     // fireflies
     ctx.globalCompositeOperation = 'lighter';
@@ -748,9 +858,9 @@ export class Town {
     ctx.restore();
 
     // vignette
-    const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.36, W / 2, H / 2, Math.hypot(W, H) * 0.62);
+    const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.hypot(W, H) * 0.68);
     vg.addColorStop(0, 'rgba(6,3,16,0)');
-    vg.addColorStop(1, 'rgba(6,3,16,0.55)');
+    vg.addColorStop(1, 'rgba(6,3,16,0.38)');
     ctx.fillStyle = vg;
     ctx.fillRect(0, 0, W, H);
   }

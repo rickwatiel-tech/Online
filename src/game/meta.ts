@@ -13,7 +13,7 @@ import {
   shopCost,
   transcendCost,
 } from './data';
-import { Item, SLOTS, Slot, aggregateGear, applyGear, salvageValue, upgradeCost } from './gear';
+import { Item, RARITIES, SLOTS, Slot, aggregateGear, applyGear, canEquip, itemClasses, salvageValue, upgradeCost } from './gear';
 import { FIRST_CLEAR_GOLD, MAP_ORDER, mapDef } from './maps';
 
 export interface FormProgress {
@@ -79,6 +79,14 @@ function validItem(it: unknown): it is Item {
   return !!i && typeof i.id === 'string' && SLOTS.includes(i.slot) && Array.isArray(i.stats) && typeof i.rarity === 'number';
 }
 
+function normalizeItem(it: Item): Item {
+  const out: Item = { ...it };
+  out.rarity = Math.max(0, Math.min(RARITIES.length - 1, out.rarity | 0));
+  out.classes = itemClasses(it);
+  if (!Array.isArray(out.stats)) out.stats = [];
+  return out;
+}
+
 export function normalizeSave(raw: unknown): SaveData {
   const base = defaultSave();
   const d = (raw && typeof raw === 'object' ? raw : {}) as Partial<SaveData>;
@@ -87,7 +95,7 @@ export function normalizeSave(raw: unknown): SaveData {
     ...d,
     classes: base.classes,
     shop: { ...(d.shop || {}) },
-    inventory: Array.isArray(d.inventory) ? d.inventory.filter(validItem) : [],
+    inventory: Array.isArray(d.inventory) ? d.inventory.filter(validItem).map(normalizeItem) : [],
   };
   for (const c of CLASS_ORDER) {
     const src = d.classes?.[c];
@@ -275,6 +283,7 @@ export function equippedBy(s: SaveData, id: string): BaseClassId | null {
 export function equipItem(s: SaveData, cls: BaseClassId, id: string): boolean {
   const it = findItem(s, id);
   if (!it) return false;
+  if (!canEquip(it, cls)) return false; // e.g. no bows for squires, no swords for mages
   const owner = equippedBy(s, id);
   if (owner) s.classes[owner].equip[it.slot] = null;
   s.classes[cls].equip[it.slot] = id;

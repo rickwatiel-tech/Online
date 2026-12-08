@@ -94,8 +94,10 @@ export function glowSprite(color: string): HTMLCanvasElement {
   return c;
 }
 export function drawGlow(ctx: Ctx, color: string, x: number, y: number, r: number, a = 1) {
+  ctx.save();
   ctx.globalAlpha = a;
   ctx.drawImage(glowSprite(color), x - r, y - r, r * 2, r * 2);
+  ctx.restore();
 }
 
 // ---------- deterministic rng ----------

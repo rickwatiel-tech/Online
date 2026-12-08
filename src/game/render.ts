@@ -60,8 +60,13 @@ function propAt(cx: number, cy: number, thresh: [number, string][]): { id: strin
   return null;
 }
 
-const ENEMY_FPS: Record<string, number> = { bat: 12, imp: 10, ghost: 5, slime: 4, skeleton: 5, cultist: 4, orc: 4, golem: 3, slimeking: 3, colossus: 2.5, demon: 4, reaper: 3.5 };
-const FLYERS = new Set(['bat', 'ghost', 'imp', 'demon', 'reaper']);
+const ENEMY_FPS: Record<string, number> = {
+  bat: 12, imp: 10, ghost: 5, slime: 4, skeleton: 5, cultist: 4, orc: 4, golem: 3, slimeking: 3, colossus: 2.5, demon: 4, reaper: 3.5,
+  wolf: 8, shroom: 3, spider: 8, snowbat: 12, iceslime: 4, frostwolf: 8, frostshade: 5, yeti: 4,
+  cinderhound: 8, magmagolem: 3, mummy: 4, gargoyle: 6, bonespider: 8,
+  treant: 2.5, icegiant: 2.5, frostwraith: 4, magmatitan: 2.5,
+};
+const FLYERS = new Set(['bat', 'ghost', 'imp', 'demon', 'reaper', 'snowbat', 'frostshade', 'gargoyle', 'frostwraith']);
 
 export function render(ctx: Ctx, g: Game, W: number, H: number, dpr: number, now: number, joy?: JoyState) {
   initRenderer();

@@ -446,6 +446,7 @@ export interface EnemyDef {
 }
 
 export const ENEMIES: Record<string, EnemyDef> = {
+  // shared / legacy
   bat: { id: 'bat', name: 'Cave Bat', hp: 4, speed: 100, dmg: 5, r: 9, xp: 1, from: 0, to: 9999, weight: 6, ai: 'flyer' },
   slime: { id: 'slime', name: 'Slime', hp: 14, speed: 46, dmg: 6, r: 13, xp: 1, from: 0, to: 9999, weight: 5, ai: 'melee' },
   skeleton: { id: 'skeleton', name: 'Skeleton', hp: 24, speed: 62, dmg: 8, r: 12, xp: 2, from: 50, to: 9999, weight: 5, ai: 'melee' },
@@ -454,10 +455,31 @@ export const ENEMIES: Record<string, EnemyDef> = {
   orc: { id: 'orc', name: 'Orc Brute', hp: 84, speed: 56, dmg: 13, r: 17, xp: 5, from: 230, to: 9999, weight: 3.5, ai: 'melee' },
   imp: { id: 'imp', name: 'Fire Imp', hp: 26, speed: 128, dmg: 9, r: 11, xp: 3, from: 300, to: 9999, weight: 3, ai: 'charger' },
   golem: { id: 'golem', name: 'Stone Golem', hp: 380, speed: 38, dmg: 20, r: 27, xp: 18, from: 400, to: 9999, weight: 0.9, ai: 'melee' },
+  // forest
+  wolf: { id: 'wolf', name: 'Grey Wolf', hp: 26, speed: 118, dmg: 9, r: 13, xp: 2, from: 20, to: 9999, weight: 4, ai: 'charger' },
+  shroom: { id: 'shroom', name: 'Spore Shroom', hp: 34, speed: 40, dmg: 8, r: 12, xp: 2, from: 0, to: 9999, weight: 4.5, ai: 'melee' },
+  spider: { id: 'spider', name: 'Forest Spider', hp: 20, speed: 105, dmg: 7, r: 11, xp: 2, from: 40, to: 9999, weight: 4, ai: 'melee' },
+  // tundra
+  snowbat: { id: 'snowbat', name: 'Frost Bat', hp: 8, speed: 112, dmg: 7, r: 9, xp: 2, from: 0, to: 9999, weight: 5, ai: 'flyer' },
+  iceslime: { id: 'iceslime', name: 'Ice Slime', hp: 22, speed: 52, dmg: 8, r: 13, xp: 2, from: 0, to: 9999, weight: 4.5, ai: 'melee' },
+  frostwolf: { id: 'frostwolf', name: 'Frost Wolf', hp: 34, speed: 128, dmg: 11, r: 13, xp: 3, from: 40, to: 9999, weight: 4, ai: 'charger' },
+  frostshade: { id: 'frostshade', name: 'Frost Shade', hp: 30, speed: 88, dmg: 10, r: 12, xp: 3, from: 90, to: 9999, weight: 4, ai: 'flyer' },
+  yeti: { id: 'yeti', name: 'Yeti Brute', hp: 120, speed: 50, dmg: 16, r: 19, xp: 6, from: 160, to: 9999, weight: 2.5, ai: 'melee' },
+  // ashlands
+  cinderhound: { id: 'cinderhound', name: 'Cinder Hound', hp: 40, speed: 132, dmg: 12, r: 13, xp: 3, from: 0, to: 9999, weight: 5, ai: 'charger' },
+  magmagolem: { id: 'magmagolem', name: 'Magma Golem', hp: 420, speed: 36, dmg: 22, r: 27, xp: 18, from: 200, to: 9999, weight: 1, ai: 'melee' },
+  // crypt
+  mummy: { id: 'mummy', name: 'Cursed Mummy', hp: 48, speed: 52, dmg: 11, r: 12, xp: 3, from: 0, to: 9999, weight: 5, ai: 'melee' },
+  gargoyle: { id: 'gargoyle', name: 'Gargoyle', hp: 60, speed: 82, dmg: 12, r: 13, xp: 4, from: 60, to: 9999, weight: 4, ai: 'flyer' },
+  bonespider: { id: 'bonespider', name: 'Bone Spider', hp: 36, speed: 108, dmg: 10, r: 11, xp: 3, from: 30, to: 9999, weight: 4.5, ai: 'melee' },
   // bosses
   slimeking: { id: 'slimeking', name: 'Slime King', hp: 1300, speed: 44, dmg: 14, r: 46, xp: 120, from: 0, to: 0, weight: 0, ai: 'boss', boss: true },
-  colossus: { id: 'colossus', name: 'Bone Colossus', hp: 3800, speed: 40, dmg: 18, r: 52, xp: 220, from: 0, to: 0, weight: 0, ai: 'boss', boss: true },
+  treant: { id: 'treant', name: 'Grove Warden', hp: 4200, speed: 36, dmg: 20, r: 48, xp: 260, from: 0, to: 0, weight: 0, ai: 'boss', boss: true },
+  icegiant: { id: 'icegiant', name: 'Ice Colossus', hp: 4200, speed: 42, dmg: 20, r: 50, xp: 240, from: 0, to: 0, weight: 0, ai: 'boss', boss: true },
+  frostwraith: { id: 'frostwraith', name: 'Frost Wraith', hp: 5200, speed: 64, dmg: 22, r: 42, xp: 320, from: 0, to: 0, weight: 0, ai: 'boss', boss: true },
+  magmatitan: { id: 'magmatitan', name: 'Magma Titan', hp: 6800, speed: 48, dmg: 24, r: 50, xp: 380, from: 0, to: 0, weight: 0, ai: 'boss', boss: true },
   demon: { id: 'demon', name: 'Infernal Overlord', hp: 6500, speed: 58, dmg: 22, r: 50, xp: 360, from: 0, to: 0, weight: 0, ai: 'boss', boss: true },
+  colossus: { id: 'colossus', name: 'Bone Colossus', hp: 3800, speed: 40, dmg: 18, r: 52, xp: 220, from: 0, to: 0, weight: 0, ai: 'boss', boss: true },
   reaper: { id: 'reaper', name: 'The Reaper', hp: 13000, speed: 78, dmg: 30, r: 42, xp: 800, from: 0, to: 0, weight: 0, ai: 'boss', boss: true },
 };
 

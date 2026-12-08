@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Item, MAX_ITEM_LEVEL, RARITIES, SLOT_INFO, STAT_INFO, StatKey, fmtStat, itemPower, statValue } from '../game/gear';
+import { Item, MAX_ITEM_LEVEL, RARITIES, SLOT_INFO, STAT_INFO, StatKey, fmtStat, itemClasses, itemPower, statValue } from '../game/gear';
 import { GameIcon } from './icons';
 
 export function ItemTile({
@@ -89,6 +89,7 @@ export function ItemStats({ item, compareTo }: { item: Item; compareTo?: Item | 
 
 export function ItemHeader({ item }: { item: Item }) {
   const r = RARITIES[item.rarity];
+  const classes = itemClasses(item);
   return (
     <div className="flex items-center gap-3">
       <ItemTile item={item} size={60} />
@@ -98,6 +99,12 @@ export function ItemHeader({ item }: { item: Item }) {
           <RarityTag rarity={item.rarity} />
           <span className="text-[11px] uppercase tracking-wider text-slate-400">{SLOT_INFO[item.slot].name}</span>
           <span className="text-[11px] font-bold text-slate-300">Lv {item.level}/{MAX_ITEM_LEVEL}</span>
+        </div>
+        <div className="mt-1 flex flex-wrap items-center gap-1">
+          <span className="text-[10px] uppercase tracking-wider text-slate-500">Classes:</span>
+          {classes.map((c) => (
+            <span key={c} className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold capitalize text-slate-200">{c}</span>
+          ))}
         </div>
       </div>
     </div>

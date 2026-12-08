@@ -10,7 +10,7 @@ export const mobs: Record<string, MobSprite> = {};
 
 type Fn = (g: Ctx, r: number, f: number) => void;
 
-function bat(g: Ctx, r: number, f: number) {
+function bat(g: Ctx, r: number, f: number, c1 = '#7a45b8', c2 = '#2e1450', c3 = '#8d57c9', eye = '#ff3a55') {
   const up = f === 0 ? 1 : -0.4;
   for (const s of [-1, 1]) {
     g.save();
@@ -22,7 +22,7 @@ function bat(g: Ctx, r: number, f: number) {
     g.quadraticCurveTo(r * 1.5, -r * (0.05 + up * 0.15), r * 1.2, r * (0.52 - up * 0.1));
     g.quadraticCurveTo(r * 0.95, r * 0.1, r * 0.6, r * 0.55);
     g.closePath();
-    shape(g, lg(g, r * 0.4, -r * 1.5, r * 2, r * 0.5, '#7a45b8', '#2e1450'), Math.max(1.4, r * 0.12));
+    shape(g, lg(g, r * 0.4, -r * 1.5, r * 2, r * 0.5, c1, c2), Math.max(1.4, r * 0.12));
     g.strokeStyle = 'rgba(20,6,40,0.7)';
     g.lineWidth = Math.max(1, r * 0.08);
     g.beginPath();
@@ -37,11 +37,11 @@ function bat(g: Ctx, r: number, f: number) {
     g.beginPath();
     g.moveTo(s * r * 0.15, -r * 0.7); g.lineTo(s * r * 0.5, -r * 1.25); g.lineTo(s * r * 0.55, -r * 0.55);
     g.closePath();
-    shape(g, '#43206b', Math.max(1.2, r * 0.1));
+    shape(g, darken(c2, 0.15), Math.max(1.2, r * 0.1));
   }
   ell(g, 0, 0, r * 0.62, r * 0.72);
-  shape(g, rg(g, 0, 0, 1, r * 0.8, '#8d57c9', '#321459', -r * 0.2, -r * 0.3), Math.max(1.4, r * 0.12));
-  g.fillStyle = '#ff3a55';
+  shape(g, rg(g, 0, 0, 1, r * 0.8, lighten(c3, 0.1), darken(c3, 0.45), -r * 0.2, -r * 0.3), Math.max(1.4, r * 0.12));
+  g.fillStyle = eye;
   circle(g, -r * 0.24, -r * 0.14, r * 0.17); g.fill();
   circle(g, r * 0.24, -r * 0.14, r * 0.17); g.fill();
   g.fillStyle = '#fff';
@@ -338,9 +338,8 @@ function imp(g: Ctx, r: number, f: number) {
   g.beginPath(); g.moveTo(r * 0.04, -r * 0.4); g.lineTo(r * 0.12, -r * 0.2); g.lineTo(r * 0.2, -r * 0.4); g.closePath(); g.fill();
 }
 
-function golem(g: Ctx, r: number, f: number) {
+function golem(g: Ctx, r: number, f: number, stone = '#8b8f98', glow = '#44e8ff') {
   const lw = Math.max(1.8, r * 0.07);
-  const stone = '#8b8f98';
   const blk = (x: number, y: number, w: number, h: number, rad: number) => {
     rr(g, x, y, w, h, rad);
     shape(g, lg(g, x, y, x + w, y + h, lighten(stone, 0.3), darken(stone, 0.4)), lw);
@@ -357,7 +356,7 @@ function golem(g: Ctx, r: number, f: number) {
   // torso
   blk(-r * 0.8, -r * 0.55, r * 1.6, r * 1.1, r * 0.2);
   // cracks glow
-  g.strokeStyle = '#44e8ff'; g.lineWidth = lw * 1.1; g.lineCap = 'round';
+  g.strokeStyle = glow; g.lineWidth = lw * 1.1; g.lineCap = 'round';
   g.beginPath();
   g.moveTo(-r * 0.3, -r * 0.4); g.lineTo(-r * 0.15, -r * 0.1); g.lineTo(-r * 0.4, r * 0.15); g.lineTo(-r * 0.25, r * 0.45);
   g.moveTo(r * 0.35, -r * 0.35); g.lineTo(r * 0.2, -r * 0.05); g.lineTo(r * 0.45, r * 0.25);
@@ -367,12 +366,12 @@ function golem(g: Ctx, r: number, f: number) {
   ell(g, r * 0.5, r * 0.02, r * 0.2, r * 0.07); g.fill();
   // head
   blk(-r * 0.42, -r * 1.12, r * 0.84, r * 0.66, r * 0.14);
-  g.fillStyle = '#44e8ff';
+  g.fillStyle = glow;
   rr(g, -r * 0.3, -r * 0.92, r * 0.22, r * 0.12, 2); g.fill();
   rr(g, r * 0.08, -r * 0.92, r * 0.22, r * 0.12, 2); g.fill();
   g.globalCompositeOperation = 'lighter';
-  drawGlow(g, '#44e8ff', -r * 0.19, -r * 0.86, r * 0.35, 0.8);
-  drawGlow(g, '#44e8ff', r * 0.19, -r * 0.86, r * 0.35, 0.8);
+  drawGlow(g, glow, -r * 0.19, -r * 0.86, r * 0.35, 0.8);
+  drawGlow(g, glow, r * 0.19, -r * 0.86, r * 0.35, 0.8);
   g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
 }
@@ -576,6 +575,484 @@ function reaper(g: Ctx, r: number, f: number) {
   circle(g, r * 0.9, -r * 0.2, r * 0.13); g.fill();
 }
 
+// ---------------------------------------------------------------- new creatures
+function wolf(g: Ctx, r: number, f: number, c1 = '#7a8699', c2 = '#4a5462', eye = '#ffd24a') {
+  const lw = Math.max(1.3, r * 0.1);
+  const off = (f ? 1 : -1) * r * 0.14;
+  // tail
+  g.beginPath();
+  g.moveTo(-r * 1.05, -r * 0.5);
+  g.quadraticCurveTo(-r * 1.7, -r * (0.85 + off), -r * 1.85, -r * (0.35 + off));
+  g.quadraticCurveTo(-r * 1.5, -r * 0.55, -r * 1.0, -r * 0.3);
+  g.closePath();
+  shape(g, lg(g, -r * 1.8, -r, -r * 0.9, -r * 0.2, c1, c2), lw);
+  // legs
+  for (const [lx, lo] of [[-r * 0.72, off], [-r * 0.35, -off], [r * 0.35, off], [r * 0.72, -off]] as [number, number][]) {
+    rr(g, lx - r * 0.13, -r * 0.28 + lo * 0.4, r * 0.26, r * 0.62, r * 0.1);
+    shape(g, lg(g, lx, -r * 0.28, lx, r * 0.34, c2, darken(c2, 0.3)), lw * 0.8);
+  }
+  // body
+  ell(g, -r * 0.05, -r * 0.52, r * 0.95, r * 0.5);
+  shape(g, lg(g, 0, -r * 1.05, 0, -r * 0.05, lighten(c1, 0.16), darken(c2, 0.12)), lw);
+  // head
+  circle(g, r * 0.92, -r * 0.72, r * 0.42);
+  shape(g, lg(g, r * 0.92, -r * 1.15, r * 0.92, -r * 0.3, lighten(c1, 0.2), c2), lw);
+  // snout
+  g.beginPath();
+  g.moveTo(r * 1.15, -r * 0.72);
+  g.lineTo(r * 1.55, -r * 0.58);
+  g.lineTo(r * 1.12, -r * 0.45);
+  g.closePath();
+  shape(g, lighten(c1, 0.28), lw * 0.8);
+  g.fillStyle = '#1a1220';
+  circle(g, r * 1.5, -r * 0.6, r * 0.07); g.fill();
+  // ears
+  for (const s of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(r * (0.72 + s * 0.16), -r * 1.02);
+    g.lineTo(r * (0.78 + s * 0.24), -r * 1.42);
+    g.lineTo(r * (0.95 + s * 0.1), -r * 1.0);
+    g.closePath();
+    shape(g, darken(c2, 0.1), lw * 0.8);
+  }
+  // eye
+  g.fillStyle = eye;
+  ell(g, r * 1.02, -r * 0.82, r * 0.1, r * 0.12); g.fill();
+  g.globalCompositeOperation = 'lighter';
+  drawGlow(g, eye, r * 1.02, -r * 0.82, r * 0.22, 0.55);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+}
+
+function shroom(g: Ctx, r: number, f: number) {
+  const lw = Math.max(1.3, r * 0.1);
+  const bob = f ? -r * 0.08 : 0;
+  // feet
+  for (const s of [-1, 1]) {
+    ell(g, s * r * 0.34, r * 0.42 + (f ? s * r * 0.1 : 0), r * 0.26, r * 0.16);
+    shape(g, '#e8d8b8', lw * 0.8);
+  }
+  // stem body
+  rr(g, -r * 0.52, -r * 0.5 + bob, r * 1.04, r * 1.0, r * 0.36);
+  shape(g, lg(g, -r * 0.5, 0, r * 0.5, 0, '#f2e2c0', '#c8a878'), lw);
+  // eyes
+  g.fillStyle = '#241428';
+  ell(g, -r * 0.2, -r * 0.12 + bob, r * 0.09, r * 0.13); g.fill();
+  ell(g, r * 0.2, -r * 0.12 + bob, r * 0.09, r * 0.13); g.fill();
+  g.fillStyle = '#fff';
+  circle(g, -r * 0.17, -r * 0.17 + bob, r * 0.04); g.fill();
+  circle(g, r * 0.23, -r * 0.17 + bob, r * 0.04); g.fill();
+  // cap
+  g.beginPath();
+  g.moveTo(-r * 1.15, -r * 0.38 + bob);
+  g.quadraticCurveTo(-r * 1.0, -r * 1.5 + bob, 0, -r * 1.52 + bob);
+  g.quadraticCurveTo(r * 1.0, -r * 1.5 + bob, r * 1.15, -r * 0.38 + bob);
+  g.closePath();
+  shape(g, lg(g, 0, -r * 1.55, 0, -r * 0.35, '#e8564a', '#9c2c24'), lw);
+  // cap spots
+  g.fillStyle = '#f8ecd8';
+  for (const [sx, sy, sr] of [[-r * 0.55, -r * 0.95, r * 0.18], [r * 0.15, -r * 1.18, r * 0.15], [r * 0.62, -r * 0.85, r * 0.17]] as [number, number, number][]) {
+    circle(g, sx, sy + bob, sr); g.fill();
+  }
+  // gills line
+  g.strokeStyle = 'rgba(120,40,30,0.6)';
+  g.lineWidth = lw * 0.7;
+  g.beginPath();
+  g.moveTo(-r * 1.05, -r * 0.42 + bob);
+  g.quadraticCurveTo(0, -r * 0.22 + bob, r * 1.05, -r * 0.42 + bob);
+  g.stroke();
+}
+
+function spider(g: Ctx, r: number, f: number, c1 = '#4a3660', c2 = '#241634', eye = '#ff4a6a') {
+  const lw = Math.max(1.2, r * 0.1);
+  // legs (4 per side)
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const a = -0.7 + i * 0.48;
+      const lift = (f ? 1 : -1) * (i % 2 ? r * 0.14 : -r * 0.14);
+      g.strokeStyle = OUT;
+      g.lineWidth = lw * 1.7;
+      g.beginPath();
+      g.moveTo(s * r * 0.35, -r * 0.15);
+      const kx = s * r * (1.0 + i * 0.12), ky = -r * (0.6 - Math.abs(a) * 0.8) + lift;
+      g.lineTo(kx, ky);
+      g.lineTo(s * r * (1.5 + i * 0.1), r * 0.42 + lift * 0.5);
+      g.stroke();
+      g.strokeStyle = lighten(c1, 0.15);
+      g.lineWidth = lw * 0.8;
+      g.beginPath();
+      g.moveTo(s * r * 0.35, -r * 0.15);
+      g.lineTo(kx, ky);
+      g.lineTo(s * r * (1.5 + i * 0.1), r * 0.42 + lift * 0.5);
+      g.stroke();
+    }
+  }
+  // abdomen
+  ell(g, -r * 0.42, -r * 0.32, r * 0.66, r * 0.55);
+  shape(g, rg(g, -r * 0.42, -r * 0.32, r * 0.1, r * 0.7, lighten(c1, 0.18), darken(c2, 0.1)), lw);
+  // skull-ish marking
+  g.fillStyle = 'rgba(240,235,250,0.75)';
+  ell(g, -r * 0.5, -r * 0.38, r * 0.22, r * 0.18); g.fill();
+  // head
+  circle(g, r * 0.55, -r * 0.18, r * 0.4);
+  shape(g, lg(g, r * 0.55, -r * 0.6, r * 0.55, r * 0.2, lighten(c1, 0.12), c2), lw);
+  // eyes (cluster)
+  for (const [ex, ey, er] of [[r * 0.4, -r * 0.3, r * 0.1], [r * 0.62, -r * 0.32, r * 0.11], [r * 0.5, -r * 0.12, r * 0.08], [r * 0.7, -r * 0.14, r * 0.08]] as [number, number, number][]) {
+    g.fillStyle = eye;
+    circle(g, ex, ey, er); g.fill();
+  }
+  g.globalCompositeOperation = 'lighter';
+  drawGlow(g, eye, r * 0.55, -r * 0.24, r * 0.5, 0.5);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+  // fangs
+  g.fillStyle = '#e8e0f0';
+  for (const s of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(r * 0.72 + s * r * 0.1, r * 0.06);
+    g.lineTo(r * 0.78 + s * r * 0.1, r * 0.3);
+    g.lineTo(r * 0.86 + s * r * 0.1, r * 0.05);
+    g.closePath();
+    g.fill();
+  }
+}
+
+function wraith(g: Ctx, r: number, f: number, c1 = '#a8d8ff', c2 = '#4a6a9a') {
+  const lw = Math.max(1.4, r * 0.09);
+  const sway = f ? r * 0.1 : -r * 0.1;
+  // trailing cloak
+  g.beginPath();
+  g.moveTo(-r * 0.72, -r * 0.9);
+  g.quadraticCurveTo(-r * 1.05 + sway, r * 0.2, -r * 0.6, r * 1.05);
+  g.quadraticCurveTo(-r * 0.25, r * 0.75, -r * 0.1, r * 1.15);
+  g.quadraticCurveTo(r * 0.15, r * 0.8, r * 0.45, r * 1.1);
+  g.quadraticCurveTo(r * 0.85, r * 0.55, r * 0.78, -r * 0.9);
+  g.closePath();
+  shape(g, lg(g, -r, -r, r, r, lighten(c1, 0.1), darken(c2, 0.15)), lw);
+  // hood
+  g.beginPath();
+  g.moveTo(-r * 0.68, -r * 0.85);
+  g.quadraticCurveTo(-r * 0.72, -r * 1.75, 0, -r * 1.78);
+  g.quadraticCurveTo(r * 0.72, -r * 1.75, r * 0.68, -r * 0.85);
+  g.closePath();
+  shape(g, lg(g, 0, -r * 1.8, 0, -r * 0.8, lighten(c1, 0.18), c2), lw);
+  // dark face void
+  ell(g, 0, -r * 1.12, r * 0.4, r * 0.42);
+  shape(g, '#0c0818', lw * 0.8);
+  // glowing eyes
+  g.fillStyle = lighten(c1, 0.4);
+  ell(g, -r * 0.16, -r * 1.18, r * 0.09, r * 0.12); g.fill();
+  ell(g, r * 0.16, -r * 1.18, r * 0.09, r * 0.12); g.fill();
+  g.globalCompositeOperation = 'lighter';
+  drawGlow(g, c1, -r * 0.16, -r * 1.18, r * 0.3, 0.7);
+  drawGlow(g, c1, r * 0.16, -r * 1.18, r * 0.3, 0.7);
+  drawGlow(g, c1, 0, -r * 1.12, r * 0.7, 0.25);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+  // claw hands
+  for (const s of [-1, 1]) {
+    circle(g, s * r * 0.82, -r * 0.25 + sway * s, r * 0.16);
+    shape(g, lighten(c1, 0.1), lw * 0.7);
+    g.strokeStyle = lighten(c1, 0.35);
+    g.lineWidth = lw * 0.6;
+    for (let i = 0; i < 3; i++) {
+      g.beginPath();
+      g.moveTo(s * r * (0.92 + i * 0.05), -r * 0.22 + sway * s + i * r * 0.08);
+      g.lineTo(s * r * (1.18 + i * 0.05), -r * 0.1 + sway * s + i * r * 0.1);
+      g.stroke();
+    }
+  }
+}
+
+function yeti(g: Ctx, r: number, f: number) {
+  const lw = Math.max(1.6, r * 0.08);
+  const sw = f ? r * 0.12 : -r * 0.06;
+  const fur = '#e8eef6', fur2 = '#98b0c8';
+  // legs
+  for (const s of [-1, 1]) {
+    rr(g, s * r * 0.42 - r * 0.2, r * 0.28, r * 0.4, r * 0.6, r * 0.16);
+    shape(g, lg(g, 0, r * 0.28, 0, r * 0.88, fur2, darken(fur2, 0.25)), lw * 0.8);
+  }
+  // arms
+  for (const s of [-1, 1]) {
+    rr(g, s * r * 1.05 - r * 0.18, -r * 0.75 - sw * s, r * 0.36, r * 1.05, r * 0.18);
+    shape(g, lg(g, 0, -r * 0.75, 0, r * 0.3, fur, fur2), lw);
+    circle(g, s * r * 1.02, r * 0.42 - sw * s, r * 0.22);
+    shape(g, fur2, lw * 0.8);
+  }
+  // torso
+  rr(g, -r * 0.78, -r * 0.95, r * 1.56, r * 1.3, r * 0.5);
+  shape(g, lg(g, -r * 0.78, -r * 0.95, r * 0.78, r * 0.35, lighten(fur, 0.1), fur2), lw);
+  // chest fur tufts
+  g.strokeStyle = 'rgba(255,255,255,0.65)';
+  g.lineWidth = lw * 0.8;
+  for (let i = 0; i < 3; i++) {
+    g.beginPath();
+    g.arc(-r * 0.2 + i * r * 0.2, -r * 0.25 + i * r * 0.12, r * 0.24, Math.PI * 0.2, Math.PI * 0.8);
+    g.stroke();
+  }
+  // head
+  circle(g, 0, -r * 1.32, r * 0.52);
+  shape(g, rg(g, 0, -r * 1.32, r * 0.1, r * 0.58, lighten(fur, 0.14), fur2, -r * 0.15, -r * 1.5), lw);
+  // face plate
+  ell(g, 0, -r * 1.28, r * 0.3, r * 0.28);
+  shape(g, '#5c7690', lw * 0.7);
+  // eyes + fangs
+  g.fillStyle = '#1c2836';
+  ell(g, -r * 0.13, -r * 1.38, r * 0.07, r * 0.1); g.fill();
+  ell(g, r * 0.13, -r * 1.38, r * 0.07, r * 0.1); g.fill();
+  g.fillStyle = '#fff';
+  for (const s of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(s * r * 0.1, -r * 1.16);
+    g.lineTo(s * r * 0.15, -r * 1.02);
+    g.lineTo(s * r * 0.2, -r * 1.17);
+    g.closePath();
+    g.fill();
+  }
+  // horns
+  for (const s of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(s * r * 0.42, -r * 1.62);
+    g.quadraticCurveTo(s * r * 0.72, -r * 1.85, s * r * 0.6, -r * 1.38);
+    g.closePath();
+    shape(g, lg(g, s * r * 0.6, -r * 1.85, s * r * 0.5, -r * 1.35, '#d8c8a8', '#8a7452'), lw * 0.8);
+  }
+}
+
+function mummy(g: Ctx, r: number, f: number) {
+  const lw = Math.max(1.3, r * 0.1);
+  const wrap = '#d8cfae', wrap2 = '#9c8f68';
+  const off = (f ? 1 : -1) * r * 0.12;
+  // legs
+  for (const [lx, lo] of [[-r * 0.3, off], [r * 0.3, -off]] as [number, number][]) {
+    rr(g, lx - r * 0.16, -r * 0.1 + lo * 0.35, r * 0.32, r * 0.72, r * 0.12);
+    shape(g, lg(g, lx, -r * 0.1, lx, r * 0.62, wrap, wrap2), lw * 0.8);
+  }
+  // arms
+  for (const s of [-1, 1]) {
+    rr(g, s * r * 0.72 - r * 0.13, -r * 0.85 - off * s, r * 0.26, r * 0.85, r * 0.12);
+    shape(g, lg(g, 0, -r * 0.85, 0, 0, wrap, wrap2), lw * 0.8);
+    circle(g, s * r * 0.72, r * 0.06 - off * s, r * 0.15);
+    shape(g, wrap2, lw * 0.7);
+  }
+  // torso
+  rr(g, -r * 0.56, -r * 1.05, r * 1.12, r * 1.05, r * 0.3);
+  shape(g, lg(g, -r * 0.56, -r * 1.05, r * 0.56, 0, lighten(wrap, 0.12), wrap2), lw);
+  // wrap stripes
+  g.strokeStyle = 'rgba(110,95,60,0.55)';
+  g.lineWidth = lw * 0.75;
+  for (let i = 0; i < 4; i++) {
+    g.beginPath();
+    g.moveTo(-r * 0.55, -r * 0.92 + i * r * 0.26);
+    g.quadraticCurveTo(0, -r * 0.82 + i * r * 0.26, r * 0.55, -r * 0.92 + i * r * 0.26);
+    g.stroke();
+  }
+  // head
+  circle(g, 0, -r * 1.42, r * 0.44);
+  shape(g, lg(g, 0, -r * 1.86, 0, -r * 0.98, lighten(wrap, 0.18), wrap2), lw);
+  // face void + glowing eyes
+  ell(g, 0, -r * 1.42, r * 0.26, r * 0.26);
+  shape(g, '#141018', lw * 0.7);
+  g.fillStyle = '#7dff8a';
+  ell(g, -r * 0.11, -r * 1.46, r * 0.07, r * 0.09); g.fill();
+  ell(g, r * 0.11, -r * 1.46, r * 0.07, r * 0.09); g.fill();
+  g.globalCompositeOperation = 'lighter';
+  drawGlow(g, '#7dff8a', -r * 0.11, -r * 1.46, r * 0.22, 0.6);
+  drawGlow(g, '#7dff8a', r * 0.11, -r * 1.46, r * 0.22, 0.6);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+}
+
+function gargoyle(g: Ctx, r: number, f: number) {
+  const lw = Math.max(1.3, r * 0.09);
+  const stone = '#8a8296', stone2 = '#544c66';
+  const up = f === 0 ? 1 : -0.55;
+  // wings
+  for (const s of [-1, 1]) {
+    g.save();
+    g.scale(s, 1);
+    g.beginPath();
+    g.moveTo(r * 0.3, -r * 0.8);
+    g.quadraticCurveTo(r * 1.35, -r * (1.1 + up * 0.75), r * 1.95, -r * (0.35 + up * 1.0));
+    g.quadraticCurveTo(r * 1.55, -r * (0.3 + up * 0.35), r * 1.3, -r * 0.05);
+    g.lineTo(r * 1.15, -r * 0.5);
+    g.quadraticCurveTo(r * 0.85, -r * 0.35, r * 0.55, -r * 0.3);
+    g.closePath();
+    shape(g, lg(g, r * 0.4, -r * 1.4, r * 1.8, 0, lighten(stone, 0.12), stone2), lw);
+    // wing fingers
+    g.strokeStyle = 'rgba(30,22,44,0.6)';
+    g.lineWidth = lw * 0.7;
+    g.beginPath();
+    g.moveTo(r * 0.45, -r * 0.72); g.lineTo(r * 1.9, -r * (0.35 + up * 0.9));
+    g.moveTo(r * 0.5, -r * 0.55); g.lineTo(r * 1.32, -r * 0.1);
+    g.stroke();
+    g.restore();
+  }
+  // legs + claws
+  for (const s of [-1, 1]) {
+    rr(g, s * r * 0.34 - r * 0.15, r * 0.18, r * 0.3, r * 0.5, r * 0.12);
+    shape(g, lg(g, 0, r * 0.18, 0, r * 0.68, stone, stone2), lw * 0.8);
+    for (let i = 0; i < 3; i++) {
+      g.beginPath();
+      g.moveTo(s * r * 0.34 + (i - 1) * r * 0.12, r * 0.62);
+      g.lineTo(s * r * 0.34 + (i - 1) * r * 0.16, r * 0.82);
+      g.lineWidth = lw * 0.7;
+      g.strokeStyle = OUT;
+      g.stroke();
+    }
+  }
+  // body
+  rr(g, -r * 0.55, -r * 0.95, r * 1.1, r * 1.2, r * 0.34);
+  shape(g, lg(g, -r * 0.55, -r * 0.95, r * 0.55, r * 0.25, lighten(stone, 0.16), stone2), lw);
+  // head
+  circle(g, 0, -r * 1.3, r * 0.42);
+  shape(g, rg(g, 0, -r * 1.3, r * 0.1, r * 0.5, lighten(stone, 0.2), stone2, -r * 0.1, -r * 1.5), lw);
+  // horns
+  for (const s of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(s * r * 0.28, -r * 1.58);
+    g.quadraticCurveTo(s * r * 0.55, -r * 1.95, s * r * 0.62, -r * 1.5);
+    g.closePath();
+    shape(g, darken(stone2, 0.1), lw * 0.7);
+  }
+  // glowing eyes
+  g.fillStyle = '#ffb35a';
+  ell(g, -r * 0.14, -r * 1.36, r * 0.08, r * 0.06); g.fill();
+  ell(g, r * 0.14, -r * 1.36, r * 0.08, r * 0.06); g.fill();
+  g.globalCompositeOperation = 'lighter';
+  drawGlow(g, '#ffb35a', -r * 0.14, -r * 1.36, r * 0.24, 0.6);
+  drawGlow(g, '#ffb35a', r * 0.14, -r * 1.36, r * 0.24, 0.6);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+  // snarl
+  g.fillStyle = '#241428';
+  ell(g, 0, -r * 1.12, r * 0.18, r * 0.1); g.fill();
+  g.fillStyle = '#e8e0d0';
+  for (let i = -1; i <= 1; i++) {
+    g.beginPath();
+    g.moveTo(i * r * 0.09 - r * 0.03, -r * 1.18);
+    g.lineTo(i * r * 0.09, -r * 1.08);
+    g.lineTo(i * r * 0.09 + r * 0.03, -r * 1.18);
+    g.closePath();
+    g.fill();
+  }
+}
+
+function giant(g: Ctx, r: number, f: number, c1: string, c2: string, glow: string) {
+  const lw = Math.max(2, r * 0.055);
+  const sw = f ? r * 0.1 : -r * 0.05;
+  const blk = (x: number, y: number, w: number, h: number, rad: number) => {
+    rr(g, x, y, w, h, rad);
+    shape(g, lg(g, x, y, x + w, y + h, lighten(c1, 0.22), darken(c2, 0.22)), lw);
+  };
+  // legs
+  blk(-r * 0.66, r * 0.3, r * 0.54, r * 0.72, r * 0.16);
+  blk(r * 0.12, r * 0.3, r * 0.54, r * 0.72, r * 0.16);
+  // arms
+  blk(-r * 1.35, -r * 0.5 + sw, r * 0.56, r * 1.05, r * 0.2);
+  blk(r * 0.79, -r * 0.5 - sw, r * 0.56, r * 1.05, r * 0.2);
+  blk(-r * 1.5, r * 0.42 + sw, r * 0.78, r * 0.6, r * 0.22);
+  blk(r * 0.72, r * 0.42 - sw, r * 0.78, r * 0.6, r * 0.22);
+  // torso
+  blk(-r * 0.88, -r * 0.72, r * 1.76, r * 1.15, r * 0.26);
+  // chest crack glow
+  g.strokeStyle = glow;
+  g.lineWidth = lw * 1.2;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(-r * 0.35, -r * 0.55); g.lineTo(-r * 0.15, -r * 0.2); g.lineTo(-r * 0.42, r * 0.12);
+  g.moveTo(r * 0.38, -r * 0.5); g.lineTo(r * 0.18, -r * 0.12); g.lineTo(r * 0.45, r * 0.2);
+  g.stroke();
+  // head
+  blk(-r * 0.48, -r * 1.35, r * 0.96, r * 0.72, r * 0.18);
+  // horns
+  for (const s of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(s * r * 0.36, -r * 1.3);
+    g.quadraticCurveTo(s * r * 0.78, -r * 1.72, s * r * 0.66, -r * 1.12);
+    g.closePath();
+    shape(g, lg(g, s * r * 0.66, -r * 1.72, s * r * 0.5, -r * 1.1, lighten(c1, 0.3), c2), lw * 0.8);
+  }
+  // eyes
+  g.fillStyle = glow;
+  rr(g, -r * 0.32, -r * 1.14, r * 0.24, r * 0.13, 2); g.fill();
+  rr(g, r * 0.08, -r * 1.14, r * 0.24, r * 0.13, 2); g.fill();
+  g.globalCompositeOperation = 'lighter';
+  drawGlow(g, glow, -r * 0.2, -r * 1.08, r * 0.4, 0.8);
+  drawGlow(g, glow, r * 0.2, -r * 1.08, r * 0.4, 0.8);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+}
+
+function treant(g: Ctx, r: number, f: number) {
+  const lw = Math.max(2, r * 0.055);
+  const bark = '#7a5230', bark2 = '#3e2a16';
+  const sway = f ? r * 0.05 : -r * 0.05;
+  // root legs
+  for (const s of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(s * r * 0.25, r * 0.15);
+    g.quadraticCurveTo(s * r * 0.7, r * 0.55, s * r * 0.85 + sway * s, r * 0.95);
+    g.lineTo(s * r * 0.3, r * 0.95);
+    g.closePath();
+    shape(g, lg(g, s * r * 0.6, r * 0.1, s * r * 0.5, r * 0.95, bark, bark2), lw * 0.8);
+  }
+  // trunk torso
+  rr(g, -r * 0.85, -r * 1.15, r * 1.7, r * 1.45, r * 0.42);
+  shape(g, lg(g, -r * 0.85, -r * 1.15, r * 0.85, r * 0.3, lighten(bark, 0.14), bark2), lw);
+  // bark lines
+  g.strokeStyle = 'rgba(38,24,10,0.65)';
+  g.lineWidth = lw * 0.8;
+  for (let i = 0; i < 4; i++) {
+    g.beginPath();
+    g.moveTo(-r * 0.6 + i * r * 0.4, -r * 1.0);
+    g.quadraticCurveTo(-r * 0.5 + i * r * 0.42, -r * 0.3, -r * 0.62 + i * r * 0.44, r * 0.22);
+    g.stroke();
+  }
+  // branch arms
+  for (const s of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(s * r * 0.8, -r * 0.72);
+    g.quadraticCurveTo(s * r * 1.45, -r * (0.9 + sway), s * r * 1.62, -r * (0.25 + sway));
+    g.lineWidth = lw * 1.6;
+    g.strokeStyle = OUT;
+    g.stroke();
+    g.lineWidth = lw;
+    g.strokeStyle = bark;
+    g.stroke();
+    // twigs
+    g.lineWidth = lw * 0.7;
+    g.beginPath();
+    g.moveTo(s * r * 1.35, -r * 0.62);
+    g.lineTo(s * r * 1.72, -r * 0.85);
+    g.moveTo(s * r * 1.5, -r * 0.45);
+    g.lineTo(s * r * 1.85, -r * 0.38);
+    g.stroke();
+  }
+  // leaf canopy
+  for (const [lx, ly, lr] of [[-r * 0.62, -r * 1.62, r * 0.52], [0, -r * 1.95, r * 0.62], [r * 0.62, -r * 1.62, r * 0.52], [-r * 0.28, -r * 1.5, r * 0.45], [r * 0.28, -r * 1.5, r * 0.45]] as [number, number, number][]) {
+    circle(g, lx, ly, lr);
+    shape(g, lg(g, lx, ly - lr, lx, ly + lr, '#3f8f4a', '#1c4226'), lw * 0.9);
+  }
+  // face (knot in the trunk)
+  g.fillStyle = '#ffcf4a';
+  ell(g, -r * 0.3, -r * 0.68, r * 0.11, r * 0.15); g.fill();
+  ell(g, r * 0.3, -r * 0.68, r * 0.11, r * 0.15); g.fill();
+  g.globalCompositeOperation = 'lighter';
+  drawGlow(g, '#ffcf4a', -r * 0.3, -r * 0.68, r * 0.32, 0.7);
+  drawGlow(g, '#ffcf4a', r * 0.3, -r * 0.68, r * 0.32, 0.7);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+  // mouth
+  g.strokeStyle = '#241408';
+  g.lineWidth = lw;
+  g.beginPath();
+  g.moveTo(-r * 0.28, -r * 0.35);
+  g.quadraticCurveTo(0, -r * 0.22, r * 0.28, -r * 0.35);
+  g.stroke();
+}
+
 const DEFS: Record<string, { fn: Fn; r: number; k: number; q: number }> = {
   bat: { fn: bat, r: 9, k: 5.2, q: 3 },
   slime: { fn: slime, r: 13, k: 3.0, q: 3 },
@@ -589,6 +1066,27 @@ const DEFS: Record<string, { fn: Fn; r: number; k: number; q: number }> = {
   colossus: { fn: colossus, r: 52, k: 3.7, q: 1.5 },
   demon: { fn: demon, r: 50, k: 4.8, q: 1.5 },
   reaper: { fn: reaper, r: 42, k: 4.6, q: 1.6 },
+  // forest
+  wolf: { fn: (g, r, f) => wolf(g, r, f), r: 13, k: 3.8, q: 3 },
+  shroom: { fn: shroom, r: 12, k: 3.4, q: 3 },
+  spider: { fn: (g, r, f) => spider(g, r, f), r: 11, k: 4.0, q: 3 },
+  treant: { fn: treant, r: 48, k: 3.7, q: 1.5 },
+  // tundra
+  snowbat: { fn: (g, r, f) => bat(g, r, f, '#5c8ad0', '#243c66', '#8ab8ff', '#bfe8ff'), r: 9, k: 5.2, q: 3 },
+  iceslime: { fn: (g, r, f) => slimeBody(g, r, f, '#5fc8ff', false), r: 13, k: 3.0, q: 3 },
+  frostwolf: { fn: (g, r, f) => wolf(g, r, f, '#9fc8ff', '#4a6a9a', '#bfe8ff'), r: 13, k: 3.8, q: 3 },
+  frostshade: { fn: (g, r, f) => wraith(g, r, f, '#a8d8ff', '#4a6a9a'), r: 12, k: 3.4, q: 3 },
+  yeti: { fn: yeti, r: 18, k: 3.5, q: 2.5 },
+  frostwraith: { fn: (g, r, f) => wraith(g, r, f, '#c8e8ff', '#4a6a9a'), r: 42, k: 3.8, q: 1.6 },
+  icegiant: { fn: (g, r, f) => giant(g, r, f, '#7ab8e8', '#3a5c8a', '#bfe8ff'), r: 50, k: 3.9, q: 1.5 },
+  // ashlands
+  cinderhound: { fn: (g, r, f) => wolf(g, r, f, '#c25a3a', '#7a2c1a', '#ffb35a'), r: 13, k: 3.8, q: 3 },
+  magmagolem: { fn: (g, r, f) => golem(g, r, f, '#6e4234', '#ff8a3a'), r: 27, k: 3.6, q: 2 },
+  magmatitan: { fn: (g, r, f) => giant(g, r, f, '#e86a3a', '#8a2c1a', '#ffb35a'), r: 50, k: 3.9, q: 1.5 },
+  // crypt
+  mummy: { fn: mummy, r: 12, k: 3.5, q: 3 },
+  gargoyle: { fn: gargoyle, r: 13, k: 3.8, q: 3 },
+  bonespider: { fn: (g, r, f) => spider(g, r, f, '#c8c0d8', '#6a6280', '#8aff9a'), r: 11, k: 4.0, q: 3 },
 };
 
 export function buildMobs() {

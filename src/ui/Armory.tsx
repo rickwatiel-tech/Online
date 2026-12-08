@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowUp, Check, Coins, Recycle, Trash2 } from 'lucide-react'
 import { BaseClassId, CLASSES, CLASS_ORDER, FORMS } from '../game/data';
 import { INV_CAP, SaveData, equipItem, equippedBy, equippedItems, findItem, salvageItem, salvageMany, unequipSlot, upgradeItem } from '../game/meta';
 import {
-  Item, MAX_ITEM_LEVEL, RARITIES, SLOTS, SLOT_INFO, STAT_INFO, Slot, aggregateGear, fmtStat, itemPower, salvageValue, upgradeCost,
+  Item, MAX_ITEM_LEVEL, RARITIES, SLOTS, SLOT_INFO, STAT_INFO, Slot, aggregateGear, canEquip, fmtStat, itemClasses, itemPower, salvageValue, upgradeCost,
 } from '../game/gear';
 import { sfx } from '../game/audio';
 import { Btn, Panel } from './kit';
@@ -51,8 +51,12 @@ export function Armory({ save, mutate, onBack }: Props) {
   };
 
   const doEquip = (it: Item) => {
-    mutate((s) => equipItem(s, cls, it.id));
-    sfx('pick');
+    if (!canEquip(it, cls)) {
+      flash(`${CLASSES[cls].name} cannot equip ${it.base.toLowerCase()}s — only ${itemClasses(it).map((c) => CLASSES[c].name).join(', ')}`);
+      sfx('hurt');
+      return;
+    }
+    if (mutate((s) => equipItem(s, cls, it.id))) sfx('pick');
   };
   const doUnequip = (slot: Slot) => {
     mutate((s) => unequipSlot(s, cls, slot));
@@ -205,7 +209,7 @@ export function Armory({ save, mutate, onBack }: Props) {
               <span className="text-xs text-slate-400">{save.inventory.length}/{INV_CAP} items</span>
               <div className="ml-auto flex gap-2">
                 <Btn variant="ghost" size="sm" onClick={() => doBulk(0)}><Trash2 size={13} /> Salvage Common</Btn>
-                <Btn variant="ghost" size="sm" onClick={() => doBulk(1)}><Trash2 size={13} /> ≤ Uncommon</Btn>
+                <Btn variant="ghost" size="sm" onClick={() => doBulk(1)}><Trash2 size={13} /> ≤ Rare</Btn>
               </div>
             </div>
             {note && <div className="mt-2 rounded-lg bg-sky-400/15 p-2 text-center text-xs font-semibold text-sky-200">{note}</div>}
@@ -226,6 +230,11 @@ export function Armory({ save, mutate, onBack }: Props) {
                     <Check size={13} /> Equipped on {CLASSES[owner].name}
                   </div>
                 )}
+                {!canEquip(sel, cls) && (
+                  <div className="flex items-center gap-1.5 rounded-lg bg-rose-400/10 px-2 py-1 text-xs font-semibold text-rose-300 ring-1 ring-rose-300/30">
+                    {CLASSES[cls].name} cannot use a {sel.base.toLowerCase()} — for {itemClasses(sel).map((c) => CLASSES[c].name).join(', ')} only
+                  </div>
+                )}
                 <ItemStats item={sel} compareTo={owner === cls ? null : curInSlot} />
                 {cost && (
                   <div className="rounded-lg bg-black/25 p-2 text-xs text-slate-300">
@@ -240,7 +249,9 @@ export function Armory({ save, mutate, onBack }: Props) {
                   {owner === cls ? (
                     <Btn variant="ghost" onClick={() => doUnequip(sel.slot)}>Unequip</Btn>
                   ) : (
-                    <Btn onClick={() => doEquip(sel)}>Equip on {CLASSES[cls].name}</Btn>
+                    <Btn disabled={!canEquip(sel, cls)} onClick={() => doEquip(sel)}>
+                      {canEquip(sel, cls) ? `Equip on ${CLASSES[cls].name}` : `Not usable by ${CLASSES[cls].name}`}
+                    </Btn>
                   )}
                   <Btn variant="violet" disabled={!canUp} onClick={() => doUpgrade(sel)}>
                     <ArrowUp size={15} /> {sel.level >= MAX_ITEM_LEVEL ? 'Max level' : `Upgrade to +${sel.level + 1}`}

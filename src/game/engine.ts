@@ -57,6 +57,7 @@ export interface Enemy {
   dotAcc: number;
   elite: boolean;
   boss: boolean;
+  final: boolean; // the map's final boss — killing it wins the run
   phase: number;
   a1: number;
   a2: number;
@@ -427,8 +428,7 @@ export class Game {
     const ev = (t: number, fn: () => void) => this.events.push({ t, fn });
     for (let t = 90; t <= 580; t += this.map.eliteEvery) ev(t, () => this.spawnElite());
     for (const [t, type, n] of this.map.rings) ev(t, () => this.ring(type, n));
-    for (const [t, type] of this.map.bosses) ev(t, () => this.spawnBoss(type));
-    ev(WIN_TIME, () => this.spawnBoss('reaper'));
+    for (const [t, type] of this.map.bosses) ev(t, () => this.spawnBoss(type, t >= WIN_TIME - 0.5));
     this.events.sort((a, b) => a.t - b.t);
   }
 
@@ -709,7 +709,7 @@ export class Game {
       // clear boss projectiles
       this.eprojs.length = 0;
       this.hazards.length = 0;
-      if (e.type === 'reaper') this.finish(true);
+      if (e.final) this.finish(true);
     }
     if (this.perk === 'purge' && rand() < 0.15) {
       this.addFx('boom', e.x, e.y, 0.45, { size: 70, c1: '#fff2b0', c2: '#ff9a2a' });
@@ -737,12 +737,12 @@ export class Game {
       this.p({ x: e.x, y: e.y, vx: 0, vy: -34, life: 0.6, s0: 6, s1: 0, color: '#ff4a6a' });
     }
     let n = 0, min = 0;
-    if (e.boss) { n = e.type === 'reaper' ? 3 : 2; min = 2; }
+    if (e.boss) { n = e.final ? 3 : 2; min = 2; }
     else if (e.elite) { n = 1 + (rand() < 0.35 ? 1 : 0); min = 1; }
     else if (rand() < 0.0022 + this.time * 0.000003) n = 1;
     for (let i = 0; i < n; i++) {
       const it = generateItem({ time: this.time, luck: st.luck, minRarity: min, boss: e.boss, elite: e.elite });
-      if (e.type === 'reaper') this.collectItem(it);
+      if (e.final) this.collectItem(it);
       else this.pickups.push({ kind: 'loot', item: it, x: e.x + (n > 1 ? rr(-30, 30) : 0), y: e.y + (n > 1 ? rr(-30, 30) : 0), v: it.rarity, t: 0, pulled: false, speed: 0, z: 0, zv: rr(150, 230) });
     }
   }
@@ -888,10 +888,10 @@ export class Game {
     const elite = !!o.elite;
     const e: Enemy = {
       id: this.nextId++, type, def, x, y, kx: 0, ky: 0,
-      hp: def.hp * (def.boss ? 1 + 0.05 * (this.time / 60) : m.hp) * (elite ? 9 : 1) * (o.hpMul ?? 1), maxHp: 0,
+      hp: def.hp * (def.boss ? this.map.hpMul * (1 + 0.05 * (this.time / 60)) : m.hp) * (elite ? 9 : 1) * (o.hpMul ?? 1), maxHp: 0,
       r: def.r * (elite ? 1.35 : 1), speed: def.speed * Math.min(1.35, m.spd) * (elite ? 0.9 : 1) * rr(0.92, 1.08),
       dmg: def.dmg * m.dmg * (elite ? 1.3 : 1), xp: def.xp * (elite ? 6 : 1), flash: 0, t: rand() * 10, spawn: def.boss ? 1 : 0,
-      slowT: 0, slowAmt: 0, burnT: 0, burnDps: 0, poisonT: 0, poisonDps: 0, stunT: 0, dotAcc: 0, elite, boss: !!def.boss,
+      slowT: 0, slowAmt: 0, burnT: 0, burnDps: 0, poisonT: 0, poisonDps: 0, stunT: 0, dotAcc: 0, elite, boss: !!def.boss, final: false,
       phase: rand() * TAU, a1: rr(2, 4), a2: rr(3, 5), a3: rr(6, 9), a4: rr(5, 8), st: 0, stT: 0, sx: 0, sy: 0, face: 1, dead: false, cd: {},
       shootT: rr(1, 3),
     };
@@ -953,12 +953,13 @@ export class Game {
     this.banner('ELITE', ENEMIES[type].name + ' appears — it guards a treasure', '#ffd54a');
   }
 
-  private spawnBoss(type: string) {
+  private spawnBoss(type: string, final = false) {
     const pos = this.spawnPos(this.viewR * 0.8);
     const e = this.spawnEnemy(type, pos.x, pos.y);
     e.a1 = 3; e.a2 = 4; e.a3 = 7; e.a4 = 6;
+    e.final = final;
     this.boss = e;
-    this.banner('BOSS', e.def.name, '#ff4a5a');
+    this.banner(final ? 'FINAL BOSS' : 'BOSS', e.def.name, '#ff4a5a');
     this.addFx('ring', pos.x, pos.y, 1.2, { size: 260, c1: '#ff4a5a', c2: '#ffffff' });
     this.shake = 10;
     sfx('boss');
@@ -1373,6 +1374,108 @@ export class Game {
           this.addFx('ring', e.x, e.y, 0.5, { size: 110, c1: '#6af0ff', c2: '#fff' });
         }
         if (dist < 120) sp *= 0.5;
+        break;
+      }
+      case 'treant': {
+        sp *= 0.45 + 0.7 * Math.abs(Math.sin(e.t * 1.6));
+        if (e.a1 <= 0) {
+          e.a1 = 3.2;
+          this.radial(e.x, e.y, 14, 155, 11, '#7dff8a', rand() * TAU);
+          this.addFx('ring', e.x, e.y, 0.55, { size: 110, c1: '#7dff8a', c2: '#fff' });
+        }
+        if (e.a2 <= 0) {
+          e.a2 = 7;
+          for (let i = 0; i < 4; i++) this.hazard(P.x + (i ? rr(-130, 130) : 0), P.y + (i ? rr(-130, 130) : 0), 84, 1.1 + i * 0.12, 26, '#8aff5a');
+        }
+        if (e.a3 <= 0) {
+          e.a3 = 10;
+          for (let i = 0; i < 4; i++) {
+            const a = rand() * TAU;
+            this.spawnEnemy(i % 2 ? 'shroom' : 'spider', e.x + Math.cos(a) * 85, e.y + Math.sin(a) * 85);
+          }
+        }
+        break;
+      }
+      case 'icegiant': {
+        if (e.a1 <= 0) {
+          e.a1 = 2.6;
+          for (let i = -2; i <= 2; i++) this.shootE(e.x, e.y, toP + i * 0.2, 210, 13, '#bfe8ff', 8);
+        }
+        if (e.a2 <= 0) {
+          e.a2 = 6.5;
+          for (let i = 0; i < 4; i++) this.hazard(P.x + (i ? rr(-120, 120) : 0), P.y + (i ? rr(-120, 120) : 0), 78, 1 + i * 0.12, 26, '#8adcff');
+        }
+        if (e.a3 <= 0) {
+          e.a3 = 11;
+          for (let i = 0; i < 6; i++) {
+            const a = rand() * TAU;
+            this.spawnEnemy(i % 2 ? 'iceslime' : 'snowbat', e.x + Math.cos(a) * 80, e.y + Math.sin(a) * 80);
+          }
+        }
+        if (e.a4 <= 0) {
+          e.a4 = 9;
+          this.radial(e.x, e.y, 16, 175, 12, '#bfe8ff', rand() * TAU);
+        }
+        break;
+      }
+      case 'frostwraith': {
+        if (e.a1 <= 0) {
+          e.a1 = 2.4;
+          for (let i = -3; i <= 3; i++) this.shootE(e.x, e.y, toP + i * 0.17, 215, 15, '#8adcff', 8);
+        }
+        if (e.a2 <= 0) {
+          e.a2 = 5.5;
+          for (let i = 0; i < 5; i++) this.hazard(P.x + (i ? rr(-150, 150) : 0), P.y + (i ? rr(-150, 150) : 0), 72, 0.9 + i * 0.1, 28, '#bfe9ff');
+        }
+        if (e.a3 <= 0) {
+          e.a3 = 9;
+          for (let i = 0; i < 8; i++) {
+            const a = rand() * TAU;
+            this.spawnEnemy('frostshade', e.x + Math.cos(a) * 90, e.y + Math.sin(a) * 90);
+          }
+        }
+        if (e.a4 <= 0) {
+          e.a4 = 8;
+          this.burst(e.x, e.y, 24, '#bfe8ff', { speed: 200, life: 0.6, size: 6 });
+          const a = rand() * TAU;
+          e.x = P.x + Math.cos(a) * 195;
+          e.y = P.y + Math.sin(a) * 195;
+          this.burst(e.x, e.y, 24, '#bfe8ff', { speed: 200, life: 0.6, size: 6 });
+          this.addFx('ring', e.x, e.y, 0.5, { size: 110, c1: '#bfe8ff', c2: '#fff' });
+        }
+        if (dist < 120) sp *= 0.55;
+        break;
+      }
+      case 'magmatitan': {
+        if (e.st === 1) {
+          e.stT -= dt;
+          sp = 0;
+          if (e.stT <= 0) { e.st = 2; e.stT = 0.65; }
+        } else if (e.st === 2) {
+          e.stT -= dt;
+          sp = 500;
+          if (rand() < dt * 50) this.p({ x: e.x, y: e.y, life: 0.5, s0: 18, s1: 0, color: '#ff8a3a' });
+          if (e.stT <= 0) e.st = 0;
+          return [e.sx * sp, e.sy * sp];
+        } else {
+          if (e.a1 <= 0) {
+            e.a1 = 2.2;
+            for (let i = -1; i <= 1; i++) this.shootE(e.x, e.y, toP + i * 0.22, 240, 16, '#ff9a3a', 9);
+          }
+          if (e.a2 <= 0) {
+            e.a2 = 6;
+            for (let i = 0; i < 5; i++) this.hazard(P.x + rr(-150, 150), P.y + rr(-150, 150), 74, 1.0 + i * 0.12, 28, '#ff7a2a');
+          }
+          if (e.a3 <= 0) {
+            e.a3 = 8;
+            e.st = 1; e.stT = 0.8; e.sx = nx; e.sy = ny;
+            this.addFx('aim', e.x, e.y, 0.8, { ang: Math.atan2(ny, nx), size: 520, c1: '#ff3a3a', c2: '#fff' });
+          }
+          if (e.a4 <= 0) {
+            e.a4 = 10;
+            this.radial(e.x, e.y, 18, 185, 13, '#ff8a3a', rand() * TAU);
+          }
+        }
         break;
       }
     }
