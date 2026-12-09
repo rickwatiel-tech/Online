@@ -246,7 +246,7 @@ export const CLASSES: Record<BaseClassId, ClassDef> = {
     desc: 'A mystic who bonds with beasts. Her familiars fight for her while she channels arcane support from the rear.',
     base: { maxHp: 104, speed: 132, might: 1.05, area: 1.06, cooldown: 0.98 },
     start: 'summon',
-    pool: ['summon', 'wolf', 'phoenix', 'spirit', 'spore'],
+    pool: ['summon', 'foxfire', 'golem', 'griffin', 'packlead'],
     ult: { id: 'stampede', name: 'Beast Stampede', desc: 'Your beasts surge into a frenzied stampede — twice as fast and twice as fierce for a short time.', cd: 44 },
     branches: ['beastcaller', 'spirittamer'],
   },
@@ -380,7 +380,7 @@ export const FORMS: Record<string, FormDef> = {
     desc: 'A whisper in the wilds answers her call.',
     perk: { id: 'none', name: 'Wild Bond', desc: 'No special perk — reborn forms unlock powerful perks.' },
     palette: { main: '#8a63d2', sub: '#3b2a66', accent: '#c9a6ff', glow: '#7fe0ff', skin: '#f3cfa6' },
-    adorn: 'none', mul: {}, add: {}, start: ['summon'], pool: ['summon', 'wolf', 'phoenix', 'spirit', 'spore'],
+    adorn: 'none', mul: {}, add: {}, start: ['summon'], pool: ['summon', 'foxfire', 'golem', 'griffin', 'packlead'],
   }),
   beastcaller: F({
     id: 'beastcaller', cls: 'summoner', tier: 1, name: 'Beastmaster', title: 'Alpha of the Wild',
@@ -415,6 +415,8 @@ export function classForms(cls: BaseClassId): FormDef[] {
 
 export type GrowthCode = 'dmg' | 'amt' | 'cd' | 'area' | 'pierce' | 'speed' | 'dur';
 
+export type PetKind = 'wolf' | 'fox' | 'golem' | 'griffin';
+
 export interface WeaponDef {
   id: string;
   name: string;
@@ -430,6 +432,7 @@ export interface WeaponDef {
   speed: number;
   dur: number;
   pierce: number;
+  pet?: PetKind; // Summon-kind weapons: which pet they call
   growth: GrowthCode[]; // levels 2..7 ; level 8 is awakening
 }
 
@@ -438,8 +441,8 @@ const W = (w: WeaponDef) => w;
 // Which attribute scales each weapon's damage: Power (STR) for physical,
 // Knowledge (INT) for magic/elemental, Charisma (CHA) for support skills.
 export type WeaponPower = 'phys' | 'magic' | 'support';
-const MAGIC_WEAPONS = new Set(['fireball', 'lightning', 'frost', 'meteor', 'thunder', 'arcane', 'blackhole', 'smite', 'tome', 'cross', 'lightwave', 'halo', 'summon', 'phantom', 'roots', 'wolf', 'phoenix', 'spirit', 'spore']);
-const SUPPORT_WEAPONS = new Set(['banner', 'aura', 'sanctuary']);
+const MAGIC_WEAPONS = new Set(['fireball', 'lightning', 'frost', 'meteor', 'thunder', 'arcane', 'blackhole', 'smite', 'tome', 'cross', 'lightwave', 'halo', 'summon', 'phantom', 'roots', 'foxfire', 'golem', 'griffin']);
+const SUPPORT_WEAPONS = new Set(['banner', 'aura', 'sanctuary', 'packlead']);
 export function weaponPower(id: string): WeaponPower {
   if (MAGIC_WEAPONS.has(id)) return 'magic';
   if (SUPPORT_WEAPONS.has(id)) return 'support';
@@ -452,11 +455,11 @@ export const WEAPONS: Record<string, WeaponDef> = {
   hammer: W({ id: 'hammer', name: 'Judgement Hammer', desc: 'Hurl a blessed hammer that returns to your hand, smiting all in its path.', kind: 'Boomerang', color: '#fff0a0', color2: '#ffb02e', icon: 'hammer2', dmg: 26, cd: 2.3, amount: 1, area: 1, speed: 400, dur: 0, pierce: 99, growth: ['dmg', 'amt', 'area', 'cd', 'dmg', 'speed'] }),
   whirl: W({ id: 'whirl', name: 'Crimson Whirlwind', desc: 'Spin in a vortex of blades that tears through everything near you.', kind: 'Spin', color: '#ffb0a0', color2: '#d1202e', icon: 'tornado', dmg: 9, cd: 4.4, amount: 3, area: 88, speed: 0, dur: 2.4, pierce: 0, growth: ['dmg', 'area', 'dur', 'amt', 'cd', 'dmg'] }),
 
-  summon: W({ id: 'summon', name: 'Beast Bond', desc: 'Summons loyal beasts that hunt and fight beside you. The bond deepens with each level — more beasts, fiercer bites.', kind: 'Summon', color: '#c9a6ff', color2: '#7fe0ff', icon: 'paw', dmg: 15, cd: 1.4, amount: 2, area: 1, speed: 380, dur: 0, pierce: 0, growth: ['amt', 'dmg', 'cd', 'dmg', 'amt', 'area'] }),
-  wolf: W({ id: 'wolf', name: 'Feral Wolf', desc: 'A spectral wolf lunges at your enemies, tearing through packs of foes.', kind: 'Homing', color: '#e8e0ff', color2: '#8a6cff', icon: 'ghost', dmg: 17, cd: 2.1, amount: 1, area: 1, speed: 430, dur: 3, pierce: 2, growth: ['amt', 'dmg', 'pierce', 'cd', 'amt', 'dmg'] }),
-  phoenix: W({ id: 'phoenix', name: 'Phoenix Familiar', desc: 'A blazing spirit bird dives at your foes and bursts into cinders.', kind: 'Homing', color: '#ffd9a0', color2: '#ff7a1a', icon: 'phoenix', dmg: 21, cd: 2.9, amount: 1, area: 46, speed: 380, dur: 3, pierce: 3, growth: ['dmg', 'amt', 'area', 'cd', 'amt', 'dmg'] }),
-  spirit: W({ id: 'spirit', name: 'Spirit Bolt', desc: 'Volleys of primal spirit magic seek out enemies on their own.', kind: 'Projectile', color: '#f0e0ff', color2: '#a05cff', icon: 'wand', dmg: 11, cd: 1.1, amount: 2, area: 1, speed: 500, dur: 0, pierce: 1, growth: ['amt', 'dmg', 'cd', 'pierce', 'amt', 'dmg'] }),
-  spore: W({ id: 'spore', name: 'Spore Bloom', desc: 'A choking bloom of toxic spores damages and slows enemies inside.', kind: 'Zone', color: '#b5ff7a', color2: '#2f9e18', icon: 'flask', dmg: 7, cd: 4.2, amount: 1, area: 92, speed: 0, dur: 3.2, pierce: 0, growth: ['dmg', 'area', 'dur', 'amt', 'dmg', 'cd'] }),
+  summon: W({ id: 'summon', name: 'Beast Bond', desc: 'Summons loyal wolves that hunt and fight beside you. The bond deepens with each level — more wolves, fiercer bites.', kind: 'Summon', color: '#c9a6ff', color2: '#7fe0ff', icon: 'paw', dmg: 15, cd: 1.4, amount: 2, area: 1, speed: 380, dur: 0, pierce: 0, pet: 'wolf', growth: ['amt', 'dmg', 'cd', 'dmg', 'amt', 'area'] }),
+  foxfire: W({ id: 'foxfire', name: 'Foxfire Familiar', desc: 'Summons blazing fox spirits that spit bolts of foxfire at your enemies.', kind: 'Summon', color: '#bfe9ff', color2: '#4f9dff', icon: 'flame', dmg: 13, cd: 1.7, amount: 2, area: 1, speed: 360, dur: 0, pierce: 0, pet: 'fox', growth: ['amt', 'dmg', 'cd', 'dmg', 'amt', 'area'] }),
+  golem: W({ id: 'golem', name: 'Stone Golem', desc: 'Summons a mighty stone golem that pounds the ground in shattering quakes.', kind: 'Summon', color: '#bfe0ff', color2: '#6a86ff', icon: 'mountain', dmg: 24, cd: 2.2, amount: 1, area: 72, speed: 300, dur: 0, pierce: 0, pet: 'golem', growth: ['dmg', 'amt', 'cd', 'dmg', 'amt', 'area'] }),
+  griffin: W({ id: 'griffin', name: 'Sky Griffin', desc: 'Summons griffins that strafe the battlefield, raking enemies with tri-feather volleys.', kind: 'Summon', color: '#fff3c4', color2: '#ffb02e', icon: 'bird', dmg: 17, cd: 2.0, amount: 1, area: 1, speed: 380, dur: 0, pierce: 0, pet: 'griffin', growth: ['amt', 'dmg', 'cd', 'dmg', 'amt', 'area'] }),
+  packlead: W({ id: 'packlead', name: "Pack Leader's Cry", desc: 'Your battle cry drives every pet into a frenzy — +50% attack speed and damage for a short time.', kind: 'Support', color: '#ffd9a0', color2: '#ff7a1a', icon: 'flag', dmg: 0, cd: 9, amount: 0, area: 160, speed: 0, dur: 5, pierce: 0, growth: ['dur', 'cd', 'dur', 'cd', 'dur', 'area'] }),
   fireball: W({ id: 'fireball', name: 'Fireball', desc: 'Hurls a blazing orb that explodes on impact.', kind: 'Projectile', color: '#ffd27a', color2: '#ff4d0a', icon: 'flame', dmg: 21, cd: 1.6, amount: 1, area: 54, speed: 330, dur: 0, pierce: 0, growth: ['dmg', 'amt', 'area', 'cd', 'dmg', 'amt'] }),
   lightning: W({ id: 'lightning', name: 'Chain Lightning', desc: 'A bolt leaps from foe to foe, stunning each.', kind: 'Chain', color: '#e6f4ff', color2: '#6a86ff', icon: 'zap', dmg: 19, cd: 1.9, amount: 1, area: 150, speed: 0, dur: 0, pierce: 3, growth: ['dmg', 'pierce', 'amt', 'cd', 'pierce', 'dmg'] }),
   frost: W({ id: 'frost', name: 'Frost Nova', desc: 'An icy burst chills and slows everything around you.', kind: 'Nova', color: '#d4f8ff', color2: '#46b4ff', icon: 'snowflake', dmg: 13, cd: 3.1, amount: 1, area: 118, speed: 0, dur: 2, pierce: 0, growth: ['dmg', 'area', 'dur', 'cd', 'dmg', 'area'] }),

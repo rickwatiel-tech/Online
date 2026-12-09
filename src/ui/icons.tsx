@@ -17,15 +17,17 @@ const MAP: Record<string, LucideIcon> = {
   fist: HandMetal, phoenix: Sunrise, anvil: Anvil,
 };
 
-// v2 skill-icon pack (public/assets/skills). Keys are SKILL (weapon) ids —
-// each picture is matched to the skill it depicts.
+// Skill icons (public/assets/skills). Keys are SKILL (weapon) ids.
+// n01..n30 = new frame-free generated icons (rolling out).
 const SKILL_IMG: Record<string, string> = {
-  slash: 'skill_02', shield: 'skill_26', slam: 'skill_27', lance: 'skill_05', banner: 'skill_28',
-  fireball: 'skill_12', lightning: 'skill_29', frost: 'skill_09', arcane: 'skill_19', blackhole: 'skill_20',
+  // — new frame-free generated icons —
+  slash: 'n01', shield: 'n02', slam: 'n03', lance: 'n04', banner: 'n05',
+  fireball: 'n06', lightning: 'n07', frost: 'n08', arcane: 'n09', blackhole: 'n10',
+  // — remaining skills (correct-subject art; swapped to n-icons as they land) —
   dagger: 'skill_04', shuriken: 'skill_30', poison: 'skill_24', chakram: 'skill_31', knifestorm: 'skill_03',
   arrow: 'skill_07', rain: 'skill_06', trap: 'skill_32', exparrow: 'skill_14', roots: 'skill_33',
   smite: 'skill_13', aura: 'skill_17', tome: 'skill_18', cross: 'skill_15', lightwave: 'skill_11',
-  summon: 'skill_23', wolf: 'skill_22', phoenix: 'skill_16', spirit: 'skill_21', spore: 'skill_34',
+  summon: 'skill_23', foxfire: 'skill_16', golem: 'skill_25', griffin: 'skill_22', packlead: 'skill_28',
   // evolved-form / misc skills that can still appear
   hammer: 'skill_27', whirl: 'skill_03', meteor: 'skill_14', thunder: 'skill_29', phantom: 'skill_05',
   smoke: 'skill_20', hawk: 'skill_22', snipe: 'skill_08', sanctuary: 'skill_17', halo: 'skill_15',
