@@ -17,25 +17,23 @@ const MAP: Record<string, LucideIcon> = {
   fist: HandMetal, phoenix: Sunrise, anvil: Anvil,
 };
 
-// Skill icons (public/assets/skills). Keys are SKILL (weapon) ids.
-// User-made icon pack is authoritative where present; placeholders until batch 2.
+// Skill icons (public/assets/skills) — user-made pack, filename = skill id.
 const SKILL_IMG: Record<string, string> = {
-  // — user-made icon pack (batch 1 of 2) —
+  // squire
+  slash: 'slash', shield: 'shield', slam: 'slam', lance: 'lance', banner: 'banner',
+  // mage
   fireball: 'fireball', lightning: 'lightning', frost: 'frost', arcane: 'arcane', blackhole: 'blackhole',
-  dagger: 'dagger', chakram: 'chakram', knifestorm: 'knifestorm',
-  arrow: 'arrow', exparrow: 'exparrow',
-  aura: 'aura', cross: 'cross',
-  foxfire: 'foxfire', golem: 'golem', griffin: 'griffin',
-  banner: 'banner', lance: 'lance', hammer: 'hammer', hawk: 'hawk', halo: 'halo',
-  // — placeholders until user batch 2 —
-  slash: 'n01', shield: 'n02', slam: 'n03',
-  shuriken: 'n12', poison: 'n13',
-  rain: 'n17', trap: 'n18', roots: 'n20',
-  smite: 'skill_13', tome: 'skill_18', lightwave: 'skill_11',
-  summon: 'skill_23', packlead: 'skill_28',
+  // thief
+  dagger: 'dagger', shuriken: 'shuriken', poison: 'poison', chakram: 'chakram', knifestorm: 'knifestorm',
+  // archer
+  arrow: 'arrow', rain: 'rain', trap: 'trap', exparrow: 'exparrow', roots: 'roots',
+  // priest
+  smite: 'smite', aura: 'aura', tome: 'tome', cross: 'cross', lightwave: 'lightwave',
+  // summoner
+  summon: 'summon', foxfire: 'foxfire', golem: 'golem', griffin: 'griffin', packlead: 'packlead',
   // evolved-form / misc skills
-  whirl: 'skill_03', meteor: 'skill_14', thunder: 'skill_29', phantom: 'skill_05',
-  smoke: 'skill_20', snipe: 'skill_08', sanctuary: 'skill_17',
+  hammer: 'hammer', whirl: 'whirl', meteor: 'meteor', thunder: 'thunder', phantom: 'phantom',
+  smoke: 'smoke', hawk: 'hawk', snipe: 'snipe', sanctuary: 'sanctuary', halo: 'halo',
 };
 
 export function GameIcon({ name, size = 22, className, style }: { name: string; size?: number; className?: string; style?: CSSProperties }) {
