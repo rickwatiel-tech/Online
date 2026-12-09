@@ -133,15 +133,18 @@ export function Hall({ save, mutate, onPlay, onBack, onArmory }: Props) {
           <Panel className="flex flex-col overflow-hidden p-0 ring-[#b98a3a]/60" style={{ background: 'linear-gradient(160deg,#2b1b52 0%,#1c1236 100%)' }}>
             <div className="flex flex-col items-center gap-2 p-5 sm:flex-row sm:items-stretch sm:gap-5">
               {/* painted hero art on the golden ring */}
-              <div className="relative flex w-full shrink-0 items-end justify-center sm:w-[44%]">
-                <div className="pointer-events-none absolute bottom-[42px] h-24 w-52 rounded-[50%] blur-lg" style={{ background: `radial-gradient(ellipse, ${form.palette.glow}66, transparent 70%)` }} />
-                <div className="pointer-events-none absolute bottom-[44px] h-[62px] w-[210px] rounded-[50%] border-2 border-dashed border-[#e8b64c]/85 shadow-[0_0_18px_rgba(232,182,76,0.35)]" />
-                <img
-                  src={'assets/hero3/hero3_' + formId + '.png'}
-                  alt={form.name}
-                  className="relative z-10 max-h-[290px] object-contain drop-shadow-[0_12px_26px_rgba(0,0,0,0.55)]"
-                  style={{ filter: unlocked ? undefined : 'brightness(0.35) saturate(0.3)' }}
-                />
+              <div className="relative flex w-full shrink-0 items-end justify-center pb-9 sm:w-[44%]">
+                <div className="relative">
+                  <img
+                    src={'assets/hero3/hero3_' + formId + '.png'}
+                    alt={form.name}
+                    className="relative z-10 block max-h-[290px] object-contain drop-shadow-[0_12px_26px_rgba(0,0,0,0.55)]"
+                    style={{ filter: unlocked ? undefined : 'brightness(0.35) saturate(0.3)' }}
+                  />
+                  {/* glow pool + dashed ring anchored to the art's feet (image bottom edge) */}
+                  <div className="pointer-events-none absolute left-1/2 top-full h-24 w-52 -translate-x-1/2 -translate-y-[58px] rounded-[50%] blur-lg" style={{ background: `radial-gradient(ellipse, ${form.palette.glow}66, transparent 70%)` }} />
+                  <div className="pointer-events-none absolute left-1/2 top-full h-[62px] w-[210px] -translate-x-1/2 -translate-y-[31px] rounded-[50%] border-2 border-dashed border-[#e8b64c]/85 shadow-[0_0_18px_rgba(232,182,76,0.35)]" />
+                </div>
                 {!unlocked && (
                   <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 text-center">
                     <Lock size={34} className="text-slate-300" />
