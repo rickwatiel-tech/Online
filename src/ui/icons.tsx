@@ -18,19 +18,24 @@ const MAP: Record<string, LucideIcon> = {
 };
 
 // Skill icons (public/assets/skills). Keys are SKILL (weapon) ids.
-// n01..n30 = new frame-free generated icons (rolling out).
+// User-made icon pack is authoritative where present; placeholders until batch 2.
 const SKILL_IMG: Record<string, string> = {
-  // — new frame-free generated icons —
-  slash: 'n01', shield: 'n02', slam: 'n03', lance: 'n04', banner: 'n05',
-  fireball: 'n06', lightning: 'n07', frost: 'n08', arcane: 'n09', blackhole: 'n10',
-  // — remaining skills (correct-subject art; swapped to n-icons as they land) —
-  dagger: 'n11', shuriken: 'n12', poison: 'n13', chakram: 'n14', knifestorm: 'n15',
-  arrow: 'n16', rain: 'n17', trap: 'n18', exparrow: 'n19', roots: 'n20',
-  smite: 'skill_13', aura: 'skill_17', tome: 'skill_18', cross: 'skill_15', lightwave: 'skill_11',
-  summon: 'skill_23', foxfire: 'skill_16', golem: 'skill_25', griffin: 'skill_22', packlead: 'skill_28',
-  // evolved-form / misc skills that can still appear
-  hammer: 'skill_27', whirl: 'skill_03', meteor: 'skill_14', thunder: 'skill_29', phantom: 'skill_05',
-  smoke: 'skill_20', hawk: 'skill_22', snipe: 'skill_08', sanctuary: 'skill_17', halo: 'skill_15',
+  // — user-made icon pack (batch 1 of 2) —
+  fireball: 'fireball', lightning: 'lightning', frost: 'frost', arcane: 'arcane', blackhole: 'blackhole',
+  dagger: 'dagger', chakram: 'chakram', knifestorm: 'knifestorm',
+  arrow: 'arrow', exparrow: 'exparrow',
+  aura: 'aura', cross: 'cross',
+  foxfire: 'foxfire', golem: 'golem', griffin: 'griffin',
+  banner: 'banner', lance: 'lance', hammer: 'hammer', hawk: 'hawk', halo: 'halo',
+  // — placeholders until user batch 2 —
+  slash: 'n01', shield: 'n02', slam: 'n03',
+  shuriken: 'n12', poison: 'n13',
+  rain: 'n17', trap: 'n18', roots: 'n20',
+  smite: 'skill_13', tome: 'skill_18', lightwave: 'skill_11',
+  summon: 'skill_23', packlead: 'skill_28',
+  // evolved-form / misc skills
+  whirl: 'skill_03', meteor: 'skill_14', thunder: 'skill_29', phantom: 'skill_05',
+  smoke: 'skill_20', snipe: 'skill_08', sanctuary: 'skill_17',
 };
 
 export function GameIcon({ name, size = 22, className, style }: { name: string; size?: number; className?: string; style?: CSSProperties }) {
@@ -48,9 +53,10 @@ export function IconTile({ name, imgKey, color, size = 48, level, max }: { name:
       style={{
         width: size,
         height: size,
-        background: `radial-gradient(circle at 30% 25%, ${color}66, ${color}1a 70%), linear-gradient(160deg,#241a44,#120c26)`,
-        border: `1.5px solid ${color}aa`,
-        boxShadow: `0 0 14px ${color}44, inset 0 0 10px ${color}22`,
+        background: img ? 'transparent' : `radial-gradient(circle at 30% 25%, ${color}66, ${color}1a 70%), linear-gradient(160deg,#241a44,#120c26)`,
+        border: img ? 'none' : `1.5px solid ${color}aa`,
+        borderRadius: img ? 4 : undefined,
+        boxShadow: img ? '0 2px 8px rgba(0,0,0,0.5)' : `0 0 14px ${color}44, inset 0 0 10px ${color}22`,
         color: '#fff',
       }}
     >
@@ -59,7 +65,8 @@ export function IconTile({ name, imgKey, color, size = 48, level, max }: { name:
           src={`assets/skills/${img}.png`}
           alt=""
           draggable={false}
-          className="h-full w-full rounded-xl object-cover"
+          className="h-full w-full object-cover"
+          style={{ borderRadius: 4 }}
           onError={() => setImgFail(true)}
         />
       ) : (
