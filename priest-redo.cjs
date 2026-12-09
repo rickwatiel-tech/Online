@@ -97,11 +97,11 @@ function recenter(cv) {
   const img = await napi.loadImage(SRC);
   const full = make(img.width, img.height);
   ctxOf(full).drawImage(img, 0, 0);
-  // generous boxes around each chibi (1536x1024 frame; title at top, nameplates at bottom)
+  // true-extent boxes around each chibi (content measured from the mockup comps)
   const boxes = {
-    priest: [140, 180, 580, 820],
-    bishop: [540, 170, 1050, 820],
-    inquisitor: [1000, 165, 1500, 815],
+    priest: [112, 195, 425, 780],
+    bishop: [560, 186, 905, 775],
+    inquisitor: [1038, 172, 1435, 768],
   };
   for (const [id, b] of Object.entries(boxes)) {
     const region = make(b[2] - b[0] + 1, b[3] - b[1] + 1);
@@ -140,11 +140,20 @@ function recenter(cv) {
       comps.push({ pts, x0, x1, y0, y1, n: pts.length });
     }
     const main = comps.reduce((a, b2) => (b2.n > a.n ? b2 : a), comps[0]);
+    // keep-by-touch: keep body-adjacent bits (within 4px of main), drop chevron
+    // arrows, nameplate borders and specks
+    const near = new Uint8Array(w * h);
+    for (const p of main.pts) {
+      const px = p % w, py = (p / w) | 0;
+      for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+        const nx = px + dx, ny = py + dy;
+        if (nx >= 0 && ny >= 0 && nx < w && ny < h) near[ny * w + nx] = 1;
+      }
+    }
     for (const c of comps) {
       if (c === main) continue;
-      const overlaps = !(c.x0 > main.x1 + 20 || c.x1 < main.x0 - 20 || c.y0 > main.y1 + 20 || c.y1 < main.y0 - 20);
-      // keep small body-adjacent bits; drop everything else (chevron arrows, nameplate borders, specks)
-      if (!(overlaps && c.n >= 400)) for (const p of c.pts) d[p * 4 + 3] = 0;
+      const touches = c.pts.some(p => near[p]);
+      if (!(touches && c.n >= 300)) for (const p of c.pts) d[p * 4 + 3] = 0;
     }
     g.putImageData(pd, 0, 0);
     const cleaned = trim(region);
