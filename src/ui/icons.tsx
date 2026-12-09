@@ -24,8 +24,8 @@ const SKILL_IMG: Record<string, string> = {
   slash: 'n01', shield: 'n02', slam: 'n03', lance: 'n04', banner: 'n05',
   fireball: 'n06', lightning: 'n07', frost: 'n08', arcane: 'n09', blackhole: 'n10',
   // — remaining skills (correct-subject art; swapped to n-icons as they land) —
-  dagger: 'skill_04', shuriken: 'skill_30', poison: 'skill_24', chakram: 'skill_31', knifestorm: 'skill_03',
-  arrow: 'skill_07', rain: 'skill_06', trap: 'skill_32', exparrow: 'skill_14', roots: 'skill_33',
+  dagger: 'n11', shuriken: 'n12', poison: 'n13', chakram: 'n14', knifestorm: 'n15',
+  arrow: 'n16', rain: 'n17', trap: 'n18', exparrow: 'n19', roots: 'n20',
   smite: 'skill_13', aura: 'skill_17', tome: 'skill_18', cross: 'skill_15', lightwave: 'skill_11',
   summon: 'skill_23', foxfire: 'skill_16', golem: 'skill_25', griffin: 'skill_22', packlead: 'skill_28',
   // evolved-form / misc skills that can still appear
@@ -67,19 +67,18 @@ export function IconTile({ name, imgKey, color, size = 48, level, max }: { name:
       )}
       {level !== undefined && (
         <div
-          className="absolute inset-x-0 bottom-0 flex items-center justify-center rounded-b-[10px] font-black tabular-nums"
+          className="absolute bottom-[2px] right-[2px] rounded-md font-black tabular-nums leading-none"
           style={{
-            height: Math.max(15, Math.round(size * 0.3)),
-            fontSize: Math.max(11, Math.round(size * 0.24)),
-            lineHeight: 1,
+            padding: `${Math.max(1.5, size * 0.05)}px ${Math.max(3.5, size * 0.1)}px`,
+            fontSize: Math.max(9.5, Math.round(size * 0.22)),
             background: isMax ? 'linear-gradient(180deg,#ffd54a,#e0a020)' : 'rgba(8,5,18,0.85)',
             color: isMax ? '#3a2400' : '#ffffff',
-            borderTop: `1.5px solid ${isMax ? '#fff0b0' : color + 'cc'}`,
-            textShadow: isMax ? 'none' : '0 1px 3px rgba(0,0,0,0.9)',
+            border: `1px solid ${isMax ? '#fff0b0' : color + 'cc'}`,
+            textShadow: isMax ? 'none' : '0 1px 2px rgba(0,0,0,0.9)',
             letterSpacing: '0.02em',
           }}
         >
-          {isMax ? 'MAX' : 'Lv ' + level}
+          {isMax ? 'MAX' : level}
         </div>
       )}
     </div>
