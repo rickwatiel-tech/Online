@@ -2,11 +2,12 @@
 const napi = require('@napi-rs/canvas');
 const fs = require('fs');
 
-const SRC = 'public/assets/hero3';
+const SRC = '/tmp/hero3_orig';
 const OUT = '/tmp/hero3_clean';
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
+  const offsets = {};
   const files = fs.readdirSync(SRC).filter((f) => f.endsWith('.png'));
   for (const f of files) {
     const img = await napi.loadImage(SRC + '/' + f);
@@ -75,19 +76,49 @@ const OUT = '/tmp/hero3_clean';
     };
 
     // 3. clear dropped clusters' pixels + ring-arc fragments merged into the main cluster's bottom zone
+    //    confident arc drops (n >= 150) teach us the ring color; tiny comps drop ONLY if they match it
+    //    (tiny dark comps at the feet are body parts — boot cuffs, robe tabs — never remove them blindly)
     let dropped = 0;
     const mainH = main.y1 - main.y0 + 1;
+    const compColor = comps.map((c) => {
+      let r = 0, g2 = 0, b = 0;
+      for (const p of c.pts) { r += d[p * 4]; g2 += d[p * 4 + 1]; b += d[p * 4 + 2]; }
+      return [r / c.n, g2 / c.n, b / c.n];
+    });
+    const isFlat = (c) => {
+      const cw = c.x1 - c.x0 + 1, chh = c.y1 - c.y0 + 1;
+      return ((cw >= 1.3 * chh && chh <= 45) || chh <= 16) && c.n <= 600;
+    };
+    const isBottom = (c) => {
+      const chh = c.y1 - c.y0 + 1;
+      return c.y0 + chh / 2 >= main.y0 + 0.62 * mainH;
+    };
+    // learn the ring color from confident (n >= 150) flat drops
+    let ringR = 0, ringG = 0, ringB = 0, ringN = 0;
+    for (const cl of cls) {
+      if (!keep(cl)) continue;
+      for (const mi of cl.members) {
+        const c = comps[mi];
+        if (c.n >= 150 && isFlat(c) && isBottom(c)) {
+          ringR += compColor[mi][0] * c.n; ringG += compColor[mi][1] * c.n; ringB += compColor[mi][2] * c.n; ringN += c.n;
+        }
+      }
+    }
+    const ringC = ringN ? [ringR / ringN, ringG / ringN, ringB / ringN] : null;
     for (const cl of cls) {
       const clKeep = keep(cl);
       for (const mi of cl.members) {
         const c = comps[mi];
-        const cw = c.x1 - c.x0 + 1, chh = c.y1 - c.y0 + 1;
-        const dens = c.n / (cw * chh);
-        const thinFlat = (cw >= 1.3 * chh && chh <= 45) || chh <= 16;
-        const sparse = dens <= 0.15;
-        const bottomZone = c.y0 + chh / 2 >= main.y0 + 0.62 * mainH;
-        const arc = bottomZone && ((thinFlat && c.n <= 600) || (sparse && c.n <= 400));
-        if (!clKeep || arc) {
+        let drop = !clKeep;
+        if (!drop && isBottom(c)) {
+          if (c.n >= 150 && isFlat(c)) drop = true;
+          else if (c.n < 150 && ringC && isFlat(c)) {
+            const col = compColor[mi];
+            const dist = Math.hypot(col[0] - ringC[0], col[1] - ringC[1], col[2] - ringC[2]);
+            drop = dist < 55;
+          }
+        }
+        if (drop) {
           dropped++;
           for (const p of c.pts) d[p * 4 + 3] = 0;
         }
@@ -105,8 +136,10 @@ const OUT = '/tmp/hero3_clean';
     const tw = x1 - x0 + 1, th = y1 - y0 + 1;
     const out = napi.createCanvas(tw, th);
     out.getContext('2d').putImageData(px, -x0, -y0); // px holds the cleared pixels; putImageData clips to canvas
+    offsets[f] = { x0, y0, tw, th };
     fs.writeFileSync(OUT + '/' + f, out.toBuffer('image/png'));
     console.log(f, w + 'x' + h, '->', tw + 'x' + th, 'clusters:', cls.length, 'dropped:', dropped);
   }
+  fs.writeFileSync('/tmp/hero3_offsets.json', JSON.stringify(offsets));
   console.log('DONE');
 })();

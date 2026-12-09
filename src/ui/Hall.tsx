@@ -139,7 +139,7 @@ export function Hall({ save, mutate, onPlay, onBack, onArmory }: Props) {
                   <img
                     src={'assets/hero3/hero3_' + formId + '.png'}
                     alt={form.name}
-                    className="relative z-10 block max-h-[290px] object-contain drop-shadow-[0_12px_26px_rgba(0,0,0,0.55)]"
+                    className="relative z-10 block h-[290px] w-auto max-w-full object-contain object-bottom drop-shadow-[0_12px_26px_rgba(0,0,0,0.55)]"
                     style={{
                       filter: unlocked ? undefined : 'brightness(0.35) saturate(0.3)',
                       // shift the art so the character's body axis (HERO3_ANCHOR) sits on the ring center
