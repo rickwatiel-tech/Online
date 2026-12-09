@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { FORMS } from '../game/data';
 import { drawGlow } from '../game/art';
+import { art } from '../game/art-assets';
 import { drawCharacter } from '../game/chars';
 
 export function CharPreview({
-  formId, size = 160, moving = false, locked = false, className = '', scale,
-}: { formId: string; size?: number; moving?: boolean; locked?: boolean; className?: string; scale?: number }) {
+  formId, size = 160, moving = false, locked = false, className = '', scale, weaponBase,
+}: { formId: string; size?: number; moving?: boolean; locked?: boolean; className?: string; scale?: number; weaponBase?: string | null }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current;
@@ -33,13 +34,16 @@ export function CharPreview({
       ctx.ellipse(0, 2, size * 0.2, size * 0.055, 0, 0, Math.PI * 2);
       ctx.fill();
       const cast = Math.pow(Math.max(0, Math.sin(t * 1.4)), 10);
-      drawCharacter(ctx, form, t, { moving, face: 1, cast, scale: sc });
+      drawCharacter(ctx, form, t, {
+        moving, face: 1, cast, scale: sc,
+        weapon: weaponBase ? art('held_' + weaponBase) : null, weaponBase,
+      });
       ctx.restore();
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [formId, size, moving, scale]);
+  }, [formId, size, moving, scale, weaponBase]);
   return (
     <canvas
       ref={ref}

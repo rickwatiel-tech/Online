@@ -330,9 +330,9 @@ export function GameView({ save, formId, mapId, onEnd }: Props) {
 
           {/* Banner */}
           {banner && (
-            <div key={banner.id} className="absolute left-1/2 top-[22%] w-[90vw] -translate-x-1/2 animate-[bannerin_2.8s_ease-out_forwards] text-center">
-              <div className="font-display text-2xl font-black tracking-[0.1em] sm:text-5xl sm:tracking-[0.2em]" style={{ color: banner.color, textShadow: `0 0 24px ${banner.color}, 0 3px 0 #000` }}>{banner.title}</div>
-              <div className="mt-1 font-display text-sm font-bold tracking-widest text-white/90 drop-shadow sm:text-base">{banner.sub}</div>
+            <div key={banner.id} className="pointer-events-none absolute inset-x-0 top-[12%] z-20 flex flex-col items-center px-4 text-center animate-[bannerin_2.8s_ease-out_forwards]">
+              <div className="max-w-[94%] truncate font-display text-lg font-black tracking-[0.06em] sm:text-3xl sm:tracking-[0.14em]" style={{ color: banner.color, textShadow: `0 0 24px ${banner.color}, 0 3px 0 #000` }}>{banner.title}</div>
+              <div className="mt-0.5 font-display text-xs font-bold tracking-widest text-white/90 drop-shadow sm:text-sm">{banner.sub}</div>
             </div>
           )}
         </div>

@@ -1,11 +1,14 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Item, MAX_ITEM_LEVEL, RARITIES, SLOT_INFO, STAT_INFO, StatKey, fmtStat, itemClasses, itemPower, statValue } from '../game/gear';
+import { gearIconFile } from '../game/art-assets';
 import { GameIcon } from './icons';
 
 export function ItemTile({
   item, size = 52, selected, onClick, badge, title,
 }: { item: Item; size?: number; selected?: boolean; onClick?: () => void; badge?: ReactNode; title?: string }) {
   const r = RARITIES[item.rarity];
+  const [imgFail, setImgFail] = useState(false);
+  const artFile = imgFail ? null : gearIconFile(item.base, item.rarity);
   const style = {
     width: size,
     height: size,
@@ -15,7 +18,17 @@ export function ItemTile({
   };
   const inner = (
     <>
-      <GameIcon name={item.icon} size={Math.round(size * 0.5)} style={{ color: r.color, filter: `drop-shadow(0 0 4px ${r.color})` }} />
+      {artFile ? (
+        <img
+          src={`assets/${artFile}`}
+          alt=""
+          draggable={false}
+          className="h-full w-full object-contain p-[3px]"
+          onError={() => setImgFail(true)}
+        />
+      ) : (
+        <GameIcon name={item.icon} size={Math.round(size * 0.5)} style={{ color: r.color, filter: `drop-shadow(0 0 4px ${r.color})` }} />
+      )}
       {item.level > 0 && (
         <span className="absolute -right-1 -top-1 rounded-md bg-[#0c0818] px-1 text-[10px] font-black leading-4 text-white" style={{ border: `1px solid ${r.color}` }}>
           +{item.level}

@@ -145,6 +145,25 @@ for (const [slot, [base, has3, has2, has4, uniq]] of Object.entries(GEAR_ICONS))
   MANIFEST['gicon_' + slot + '_4'] = A + 'gear/' + uniq + '.png';
 }
 
+// transparent held-weapon sprites for characters (wielded items)
+const HELD: Record<string, string> = {
+  sword: 'sword', dagger: 'daggers', wand: 'staff', bow: 'bow', mace: 'axe', spear: 'spear',
+};
+for (const [base, file] of Object.entries(HELD)) MANIFEST['held_' + base] = A + 'gear/' + file + '.png';
+
+/** Gear icon file (under assets/) for an item base + rarity tier, or null if unknown. */
+export function gearIconFile(base: string, rarity: number): string | null {
+  const e = GEAR_ICONS[base.toLowerCase()];
+  if (!e) return null;
+  const [common, has3, has2, has4, uniq] = e;
+  const file = rarity >= 4 ? uniq
+    : rarity === 3 ? (has4 ? common + '-4' : has2 ? common + '-2' : common)
+      : rarity === 2 ? (has2 ? common + '-2' : common)
+        : rarity === 1 ? (has3 ? common + '-3' : common)
+          : common;
+  return 'gear/' + file + '.png';
+}
+
 // v2 fx clips: skills.png sliced into animation frames (slice-fx.cjs)
 export const FX_CLIPS: Record<string, number> = {
   r1: 2, r2: 5, r3: 5, r4: 6, r5: 5, r6: 3, r7: 2, r8: 3, r9: 2, r10: 5,

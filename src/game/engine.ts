@@ -15,7 +15,7 @@ import {
   weaponLevelText,
   weaponPower,
 } from './data';
-import { RunResult, SaveData, buildStats } from './meta';
+import { RunResult, SaveData, buildStats, equippedItems } from './meta';
 import { MapDef, mapDef } from './maps';
 import { sfx } from './audio';
 import { Item, RARITIES, generateItem } from './gear';
@@ -393,6 +393,7 @@ export class Game {
   ultMax = 40;
   pets: Pet[] = [];
   petFrenzy = 0;
+  gearWeapon: string | null = null; // equipped gear weapon base (lowercase) — drawn in hand
   boss: Enemy | null = null;
   map: MapDef;
 
@@ -419,6 +420,7 @@ export class Game {
     this.power = 1;
     this.metaStats = buildStats(save, opts.formId);
     this.stats = { ...this.metaStats };
+    this.gearWeapon = (equippedItems(save, this.form.cls).find((i) => i.slot === 'weapon')?.base ?? '').toLowerCase() || null;
     this.rerolls = save.shop['s_reroll'] || 0;
     this.revives = save.shop['s_revive'] || 0;
     this.player = {

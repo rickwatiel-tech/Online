@@ -10,6 +10,30 @@ export interface CharOpts {
   cast?: number; // 0..1 attack pose strength
   alpha?: number;
   scale?: number;
+  weapon?: CanvasImageSource | null; // held item sprite (equipped gear)
+  weaponBase?: string | null; // base key for pose (sword/bow/...)
+}
+
+const HOLD_ROT: Record<string, number> = {
+  sword: -0.55, dagger: -0.8, wand: -0.5, mace: -0.55, spear: -0.35, bow: -1.3,
+};
+
+// Draws the equipped weapon in the character's hand (chibi space: feet ~y 0, head ~y -52)
+function drawHeld(g: Ctx, img: CanvasImageSource, base: string, t: number, o: CharOpts) {
+  const bob = o.moving ? Math.abs(Math.sin(t * 14)) * 2.2 : Math.sin(t * 2.6) * 0.9 + 0.9;
+  const iw = (img as { width?: number }).width || 48;
+  const ih = (img as { height?: number }).height || 48;
+  g.save();
+  if (o.alpha !== undefined) g.globalAlpha = o.alpha;
+  if (o.scale) g.scale(o.scale, o.scale);
+  g.scale(o.face, 1);
+  const H = 34;
+  const W = (iw / ih) * H;
+  const swing = o.moving ? Math.sin(t * 14) * 0.07 : Math.sin(t * 2.2) * 0.035;
+  g.translate(13, -23 - bob);
+  g.rotate((HOLD_ROT[base] ?? -0.55) + swing);
+  g.drawImage(img, -W * 0.3, -H * 0.58, W, H);
+  g.restore();
 }
 
 function legs(g: Ctx, sw: number, moving: boolean, boot: string, pants: string) {
@@ -733,27 +757,28 @@ export function drawCharacter(g: Ctx, form: FormDef, t: number, o: CharOpts) {
   const bmp = art('form_' + form.id) || art('hero_' + form.cls);
   if (bmp) {
     drawHeroBitmap(g, bmp, form, t, o);
-    return;
+  } else {
+    const moving = o.moving;
+    const walk = t * 14;
+    const bob = moving ? Math.abs(Math.sin(walk)) * 2.4 : Math.sin(t * 2.6) * 0.9 + 0.9;
+    const sw = moving ? Math.sin(walk) : 0;
+    const blink = t % 3.6 > 3.48;
+    const cast = o.cast || 0;
+    g.save();
+    if (o.alpha !== undefined) g.globalAlpha = o.alpha;
+    if (o.scale) g.scale(o.scale, o.scale);
+    g.scale(o.face, 1);
+    if (form.tier === 1) aura(g, form, t);
+    adornBack(g, form, t, bob);
+    switch (form.cls) {
+      case 'squire': squire(g, form, t, bob, sw, moving, cast, blink); break;
+      case 'mage': mage(g, form, t, bob, sw, moving, cast, blink); break;
+      case 'thief': thief(g, form, t, bob, sw, moving, cast, blink); break;
+      case 'archer': archer(g, form, t, bob, sw, moving, cast, blink); break;
+      case 'priest': priest(g, form, t, bob, sw, moving, cast, blink); break;
+    }
+    adornFront(g, form, t, bob);
+    g.restore();
   }
-  const moving = o.moving;
-  const walk = t * 14;
-  const bob = moving ? Math.abs(Math.sin(walk)) * 2.4 : Math.sin(t * 2.6) * 0.9 + 0.9;
-  const sw = moving ? Math.sin(walk) : 0;
-  const blink = t % 3.6 > 3.48;
-  const cast = o.cast || 0;
-  g.save();
-  if (o.alpha !== undefined) g.globalAlpha = o.alpha;
-  if (o.scale) g.scale(o.scale, o.scale);
-  g.scale(o.face, 1);
-  if (form.tier === 1) aura(g, form, t);
-  adornBack(g, form, t, bob);
-  switch (form.cls) {
-    case 'squire': squire(g, form, t, bob, sw, moving, cast, blink); break;
-    case 'mage': mage(g, form, t, bob, sw, moving, cast, blink); break;
-    case 'thief': thief(g, form, t, bob, sw, moving, cast, blink); break;
-    case 'archer': archer(g, form, t, bob, sw, moving, cast, blink); break;
-    case 'priest': priest(g, form, t, bob, sw, moving, cast, blink); break;
-  }
-  adornFront(g, form, t, bob);
-  g.restore();
+  if (o.weapon) drawHeld(g, o.weapon, o.weaponBase ?? '', t, o);
 }

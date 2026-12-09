@@ -125,7 +125,7 @@ export function Armory({ save, mutate, onBack }: Props) {
           {/* loadout */}
           <Panel className="flex flex-col items-center gap-3 p-4">
             <div className="font-display text-sm font-bold tracking-widest text-[#ffe9a0]">{FORMS[topForm].name.toUpperCase()} LOADOUT</div>
-            <CharPreview formId={topForm} size={170} />
+            <CharPreview formId={topForm} size={170} weaponBase={(equippedItems(save, FORMS[topForm].cls).find((i) => i.slot === 'weapon')?.base ?? '').toLowerCase() || null} />
             <div className="grid w-full grid-cols-5 gap-1.5">
               {SLOTS.map((slot) => {
                 const id = cp.equip[slot];

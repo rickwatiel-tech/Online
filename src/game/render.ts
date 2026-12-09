@@ -444,7 +444,10 @@ function drawPlayer(ctx: Ctx, g: Game, now: number) {
   ctx.translate(P.x, P.y + 12);
   if (g.state === 'ending' && !g.won) ctx.globalAlpha = 0.5;
   if (g.tier > 0) drawWings(ctx, g.tier, now);
-  drawCharacter(ctx, g.form, P.walkT, { moving: P.moving, face: P.faceSm ?? P.face, cast: P.cast, alpha: flick, scale: 1.12 });
+  drawCharacter(ctx, g.form, P.walkT, {
+    moving: P.moving, face: P.faceSm ?? P.face, cast: P.cast, alpha: flick, scale: 1.12,
+    weapon: g.gearWeapon ? art('held_' + g.gearWeapon) : null, weaponBase: g.gearWeapon,
+  });
   ctx.restore();
   if (P.invuln > 0) {
     ctx.save();
