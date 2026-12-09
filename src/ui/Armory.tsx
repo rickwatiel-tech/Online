@@ -132,15 +132,12 @@ export function Armory({ save, mutate, onBack }: Props) {
               const weap = eq.find((i) => i.slot === 'weapon');
               const trink = eq.find((i) => i.slot === 'trinket');
               const wb = weap ? weap.base.toLowerCase() : null;
-              if (worn.length === 0) {
-                return <CharPreview formId={topForm} size={170} moving weaponBase={wb} />;
-              }
               const maxR = worn.reduce((m, i) => Math.max(m, i.rarity), 0);
-              const tier = maxR >= 3 ? 3 : maxR === 2 ? 2 : 1;
+              const tier = worn.length === 0 ? 0 : maxR >= 3 ? 3 : maxR === 2 ? 2 : 1;
               return (
                 <LoadoutHero
                   formId={topForm}
-                  tier={tier as 1 | 2 | 3}
+                  tier={tier as 0 | 1 | 2 | 3}
                   weaponBase={wb}
                   trinketBase={trink ? trink.base.toLowerCase() : null}
                   height={320}

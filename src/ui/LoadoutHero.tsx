@@ -4,14 +4,14 @@ import { CharPreview } from './CharPreview';
 
 /**
  * Painted "geared hero" for the Armory loadout panel — a fully painted
- * character wearing its equipped gear tier, with the equipped weapon
- * displayed like an item showcase (bows slung behind the back).
+ * character wearing its equipped gear tier (0 = plain clothes), with the
+ * equipped weapon displayed like an item showcase (bows slung behind).
  */
 export function LoadoutHero({
   formId, tier, weaponBase, trinketBase, height = 300, moving = true,
 }: {
   formId: string;
-  tier: 1 | 2 | 3;
+  tier: 0 | 1 | 2 | 3;
   weaponBase?: string | null;
   trinketBase?: string | null;
   height?: number;
@@ -43,26 +43,27 @@ export function LoadoutHero({
 
   const weaponImg = weaponBase && wIcon && (
     <img
+      key={weaponBase}
       src={wIcon.src}
       alt=""
       draggable={false}
-      className="absolute select-none"
+      className="absolute select-none fade-in"
       style={wStyle}
       onError={(e) => ((e.target as HTMLImageElement).style.display = 'none')}
     />
   );
 
   return (
-    <div className="relative flex items-end justify-center" style={{ height }}>
+    <div className="relative flex items-end justify-center" style={{ height, width: height * 0.94 }}>
       {behind && weaponImg}
       <img
         key={key}
         src={hero.src}
         alt=""
         draggable={false}
-        className="relative"
-        style={{ height, filter: 'drop-shadow(0 6px 12px rgba(0,0,0,0.55))' }}
-        onError={() => setT((v) => (v > 1 ? v - 1 : (setFail(true), v)))}
+        className="relative hero-art"
+        style={{ height, filter: 'drop-shadow(0 8px 16px rgba(0,0,0,0.45))' }}
+        onError={() => setT((v) => (v > 0 ? v - 1 : (setFail(true), v)))}
       />
       {!behind && weaponImg}
       {trinketBase && tIcon && (
@@ -70,8 +71,8 @@ export function LoadoutHero({
           src={tIcon.src}
           alt=""
           draggable={false}
-          className="absolute select-none charm-float"
-          style={{ height: 34, left: '20%', top: '18%', filter: 'drop-shadow(0 3px 6px rgba(0,0,0,0.5))' }}
+          className="absolute select-none charm-float fade-in"
+          style={{ height: 34, left: '18%', top: '16%', filter: 'drop-shadow(0 3px 6px rgba(0,0,0,0.5))' }}
           onError={(e) => ((e.target as HTMLImageElement).style.display = 'none')}
         />
       )}

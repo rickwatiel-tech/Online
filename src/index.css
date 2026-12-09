@@ -51,6 +51,17 @@ canvas {
 }
 .charm-float { animation: charm-float 2.6s ease-in-out infinite; }
 
+@keyframes hero-idle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.hero-art { animation: fade-in 0.35s ease, hero-idle 4.5s ease-in-out infinite; }
+.fade-in { animation: fade-in 0.35s ease; }
+
 @keyframes bannerin {
   0% {
     opacity: 0;

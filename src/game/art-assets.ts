@@ -153,7 +153,7 @@ for (const [base, file] of Object.entries(HELD)) MANIFEST['held_' + base] = A + 
 
 // painted geared loadout heroes (class + gear tier) for the armory panel
 for (const cls of ['squire', 'ranger', 'mage', 'rogue', 'cleric', 'summoner']) {
-  for (const t of [1, 2, 3]) MANIFEST[`loadout_${cls}_t${t}`] = A + `gear/loadout/${cls}_t${t}.png`;
+  for (const t of [0, 1, 2, 3]) MANIFEST[`loadout_${cls}_t${t}`] = A + `gear/loadout/${cls}_t${t}.png`;
 }
 
 /** Gear icon file (under assets/) for an item base + rarity tier, or null if unknown. */
