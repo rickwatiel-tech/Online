@@ -156,6 +156,11 @@ for (const cls of ['squire', 'ranger', 'mage', 'rogue', 'cleric', 'summoner']) {
   for (const t of [0, 1, 2, 3]) MANIFEST[`loadout_${cls}_t${t}`] = A + `gear/loadout/${cls}_t${t}.png`;
 }
 
+// tiered in-game character sprites (graphics pack style): class x gear tier 0..4
+for (const cls of ['squire', 'archer', 'mage', 'thief', 'priest', 'summoner']) {
+  for (const t of [0, 1, 2, 3, 4]) MANIFEST[`form_${cls}_t${t}`] = A + `sprites/tier/${cls}_t${t}.png`;
+}
+
 /** Gear icon file (under assets/) for an item base + rarity tier, or null if unknown. */
 export function gearIconFile(base: string, rarity: number): string | null {
   const e = GEAR_ICONS[base.toLowerCase()];

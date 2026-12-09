@@ -12,32 +12,99 @@ export interface CharOpts {
   scale?: number;
   weapon?: CanvasImageSource | null; // held item sprite (equipped gear)
   weaponBase?: string | null; // base key for pose (sword/bow/...)
-  worn?: Partial<Record<'helm' | 'armor' | 'boots' | 'trinket', CanvasImageSource | null>>; // worn gear sprites
+  gearTier?: number | null; // 0..4 — baked-in equipment tier armor (null = plain clothes)
+  view?: 'front' | 'back'; // facing view (back = moving up)
 }
 
-// paper-doll placement in chibi space (feet ~y 0, head ~y -52)
-const WORN_CFG: Record<string, { x: number; y: number; h: number; bob: number }> = {
-  armor: { x: 0, y: -25, h: 22, bob: 0.8 },
-  boots: { x: 0, y: -4, h: 12, bob: 1 },
-  trinket: { x: -13, y: -38, h: 10, bob: 1.3 },
-  helm: { x: 0, y: -46.5, h: 17, bob: 0.7 },
-};
+// equipment tier look (reference: character graphics pack — steel/blue/purple/gold)
+const TIER_ARMOR: Array<{ main: string; dark: string; trim: string; glow?: string }> = [
+  { main: '#a9b2bd', dark: '#586069', trim: '#dce2e9' }, // common — steel
+  { main: '#7f9fd8', dark: '#39527f', trim: '#d3e2ff' }, // rare — blue steel
+  { main: '#8d63d8', dark: '#4c2c8f', trim: '#f2c24c' }, // epic — purple & gold
+  { main: '#e8a63f', dark: '#96601a', trim: '#ffe9a0', glow: '#ffd45e' }, // legendary — gold
+  { main: '#ffd45e', dark: '#c08422', trim: '#fff6d8', glow: '#ffe9a0' }, // unique — radiant gold
+];
 
-function drawWorn(g: Ctx, img: CanvasImageSource, slot: string, t: number, o: CharOpts) {
-  const cfg = WORN_CFG[slot];
-  if (!cfg) return;
-  const bob = o.moving ? Math.abs(Math.sin(t * 14)) * 2.2 * cfg.bob : (Math.sin(t * 2.6) * 0.9 + 0.9) * cfg.bob;
-  const iw = (img as { width?: number }).width || 48;
-  const ih = (img as { height?: number }).height || 48;
+// paints the equipped-gear look directly onto the chibi body (cohesive armor,
+// not stickers) — helmet, chestplate, tassets, boots, per the graphics pack
+function drawTierArmor(g: Ctx, tier: number, t: number, o: CharOpts) {
+  const A = TIER_ARMOR[Math.max(0, Math.min(4, Math.round(tier)))] ?? TIER_ARMOR[0];
+  const bob = o.moving ? Math.abs(Math.sin(t * 14)) * 2.4 : Math.sin(t * 2.6) * 0.9 + 0.9;
+  const sw = o.moving ? Math.sin(t * 14) : 0;
+  const hy = -36.5 - bob;
+  const back = o.view === 'back';
   g.save();
   if (o.alpha !== undefined) g.globalAlpha = o.alpha;
   if (o.scale) g.scale(o.scale, o.scale);
   g.scale(o.face, 1);
-  const H = cfg.h;
-  const W = (iw / ih) * H;
-  g.translate(cfg.x, cfg.y - bob);
-  if (slot === 'trinket') g.rotate(Math.sin(t * 1.8) * 0.12);
-  g.drawImage(img, -W / 2, -H / 2, W, H);
+  if (A.glow) drawGlow(g, A.glow, 0, -22 - bob, 27, 0.16);
+  // boots (follow the leg swing like legs())
+  const legsDef: [number, number][] = [
+    [-3.6 + sw * 3.4, Math.max(0, -sw) * 2.4],
+    [3.6 - sw * 3.4, Math.max(0, sw) * 2.4],
+  ];
+  for (const [x, lift] of legsDef) {
+    rr(g, x - 3.2, -7.6 - lift, 6.4, 8.2, 2.2);
+    shape(g, lg(g, x - 3, -7.6 - lift, x + 3, 0.6 - lift, lighten(A.main, 0.12), A.dark), 1.4);
+    rr(g, x - 3.5, -8 - lift, 7, 2.3, 1);
+    shape(g, A.trim, 1.1);
+  }
+  // tassets / armored skirt
+  g.beginPath();
+  g.moveTo(-8, -13.8 - bob); g.lineTo(8, -13.8 - bob);
+  g.lineTo(5.8, -6 - bob); g.lineTo(-5.8, -6 - bob); g.closePath();
+  shape(g, lg(g, -8, -13.8 - bob, 8, -6 - bob, A.main, A.dark), 1.5);
+  g.beginPath(); g.moveTo(-5.8, -6.1 - bob); g.lineTo(5.8, -6.1 - bob);
+  g.strokeStyle = A.trim; g.lineWidth = 1.3; g.stroke();
+  // chestplate
+  rr(g, -8.4, -28.6 - bob, 16.8, 15.8, 5);
+  shape(g, lg(g, -8, -28 - bob, 8, -13 - bob, lighten(A.main, 0.18), A.dark), 1.8);
+  g.beginPath(); g.moveTo(-4.6, -28.4 - bob); g.quadraticCurveTo(0, -24.6 - bob, 4.6, -28.4 - bob);
+  g.strokeStyle = A.trim; g.lineWidth = 1.5; g.stroke();
+  g.beginPath(); g.moveTo(0, -25.6 - bob); g.lineTo(0, -15 - bob);
+  g.strokeStyle = A.trim; g.lineWidth = 1; g.stroke();
+  // belt + buckle
+  rr(g, -8.4, -14.8 - bob, 16.8, 3, 1.2);
+  shape(g, A.dark, 1.2);
+  rr(g, -1.8, -15.5 - bob, 3.6, 4.4, 1);
+  shape(g, A.trim, 1.1);
+  // pauldrons
+  for (const s of [-1, 1]) {
+    g.beginPath(); g.ellipse(s * 8.8, -27 - bob, 5.2, 4.6, s * 0.5, 0, Math.PI * 2);
+    shape(g, rg(g, s * 8.8, -27 - bob, 1, 5.2, lighten(A.main, 0.22), A.dark, -2, -2), 1.6);
+    g.beginPath(); g.arc(s * 8.8, -27.2 - bob, 4.3, Math.PI * 1.05, Math.PI * 1.95);
+    g.strokeStyle = A.trim; g.lineWidth = 1.2; g.stroke();
+    if (tier >= 2) {
+      g.beginPath();
+      g.moveTo(s * 8.8 - 1.8, -31 - bob); g.lineTo(s * 8.8, -34.2 - bob); g.lineTo(s * 8.8 + 1.8, -31 - bob);
+      g.closePath(); shape(g, A.trim, 1);
+    }
+  }
+  // back of the head (covers the face when moving up)
+  if (back) {
+    circle(g, 0, hy, 10.8);
+    shape(g, rg(g, 0, hy, 1, 11, lighten(A.main, 0.15), A.dark, -2, -2), 1.7);
+  }
+  // helm: dome + brow band; cheek guards / visor at higher tiers
+  g.beginPath(); g.arc(0, hy + 3, 11.6, Math.PI, 0); g.closePath();
+  shape(g, lg(g, 0, hy - 9, 0, hy + 3.4, lighten(A.main, 0.2), A.dark), 1.8);
+  rr(g, -11.3, hy + 1.2, 22.6, 3.2, 1.2);
+  shape(g, A.trim, 1.2);
+  if (tier >= 1) {
+    for (const s of [-1, 1]) {
+      rr(g, s * 9.4 - 1.7, hy + 2, 3.4, 7, 1.4);
+      shape(g, lg(g, s * 9.4 - 1.7, hy + 2, s * 9.4 + 1.7, hy + 9, A.main, A.dark), 1.2);
+    }
+  }
+  if (tier >= 2 && !back) {
+    rr(g, -5.6, hy - 0.4, 11.2, 2.4, 1);
+    shape(g, '#1a1226', 0.9);
+  }
+  if (tier >= 2) {
+    g.beginPath();
+    g.moveTo(-2, hy - 8.6 - bob * 0); g.quadraticCurveTo(0, hy - 13.5, 2, hy - 8.6);
+    g.closePath(); shape(g, lg(g, 0, hy - 13.5, 0, hy - 8.6, A.trim, A.main), 1.1);
+  }
   g.restore();
 }
 
@@ -776,12 +843,16 @@ function drawHeroBitmap(g: Ctx, img: HTMLImageElement, form: FormDef, t: number,
   else g.scale(1, 1 + Math.sin(t * 2.4) * 0.016);
   g.translate(cast * 3, -bob);
   if (cast > 0) g.rotate(-0.05 * cast);
+  if ((o.gearTier ?? -1) >= 3) drawGlow(g, o.gearTier === 4 ? '#ffe9a0' : '#ffd45e', 0, -28, 25, 0.14);
   g.drawImage(img, -W / 2, -H + 2, W, H);
   g.restore();
 }
 
 export function drawCharacter(g: Ctx, form: FormDef, t: number, o: CharOpts) {
-  const bmp = art('form_' + form.id) || art('hero_' + form.cls);
+  // tiered sprite first (graphics-pack style: class x gear tier), then base art
+  const bmp =
+    (o.gearTier != null ? art(`form_${form.id}_t${Math.max(0, Math.min(4, Math.round(o.gearTier)))}`) : null) ||
+    art('form_' + form.id) || art('hero_' + form.cls);
   if (bmp) {
     drawHeroBitmap(g, bmp, form, t, o);
   } else {
@@ -805,13 +876,8 @@ export function drawCharacter(g: Ctx, form: FormDef, t: number, o: CharOpts) {
       case 'priest': priest(g, form, t, bob, sw, moving, cast, blink); break;
     }
     adornFront(g, form, t, bob);
+    if (o.gearTier != null) drawTierArmor(g, o.gearTier, t, o);
     g.restore();
-  }
-  if (o.worn) {
-    for (const slot of ['armor', 'boots', 'trinket', 'helm'] as const) {
-      const img = o.worn[slot];
-      if (img) drawWorn(g, img, slot, t, o);
-    }
   }
   if (o.weapon) drawHeld(g, o.weapon, o.weaponBase ?? '', t, o);
 }
