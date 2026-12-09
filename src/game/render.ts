@@ -770,9 +770,70 @@ function drawProj(ctx: Ctx, p: Proj, now: number) {
       ctx.fill();
       break;
     }
+    case 'wolf': {
+      ctx.rotate(p.rot);
+      ctx.globalCompositeOperation = 'lighter';
+      drawGlow(ctx, p.c2, 0, 0, 24 * s, 0.85);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.scale(s, s);
+      // three glowing claw streaks
+      ctx.fillStyle = p.c1;
+      for (let k = -1; k <= 1; k++) {
+        ctx.beginPath();
+        ctx.moveTo(13, k * 6 - 1.7);
+        ctx.quadraticCurveTo(2, k * 6 - 3.8, -11, k * 6 - 1);
+        ctx.quadraticCurveTo(2, k * 6 + 0.7, 13, k * 6 + 1.7);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      for (let k = -1; k <= 1; k++) {
+        ctx.fillRect(-6, k * 6 - 0.7, 13, 1.4);
+      }
+      break;
+    }
+    case 'phoenix': {
+      ctx.globalCompositeOperation = 'lighter';
+      drawGlow(ctx, p.c2, 0, 0, 32 * s, 0.9);
+      drawGlow(ctx, '#fff2c0', 0, 0, 14 * s, 1);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.rotate(p.rot);
+      ctx.scale(s, s);
+      ctx.fillStyle = p.c1;
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(0, 1);
+        ctx.quadraticCurveTo(side * 13, -9, side * 21, -3);
+        ctx.quadraticCurveTo(side * 11, -1, 0, 3.5);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = '#fff6d8';
+      ctx.beginPath();
+      ctx.ellipse(1, 0, 7, 3.2, 0, 0, TAU);
+      ctx.fill();
+      break;
+    }
+    case 'bolt': {
+      ctx.rotate(p.rot);
+      ctx.globalCompositeOperation = 'lighter';
+      drawGlow(ctx, p.c2, 0, 0, 22 * s, 0.9);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.scale(s, s);
+      const gb = ctx.createLinearGradient(-14, 0, 14, 0);
+      gb.addColorStop(0, p.c2);
+      gb.addColorStop(0.55, p.c1);
+      gb.addColorStop(1, '#ffffff');
+      ctx.fillStyle = gb;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 14, 4.4, 0, 0, TAU);
+      ctx.fill();
+      break;
+    }
     default: {
       ctx.globalCompositeOperation = 'lighter';
-      drawGlow(ctx, p.c1, 0, 0, 14, 0.8);
+      drawGlow(ctx, p.c2, 0, 0, 18 * s, 0.8);
+      drawGlow(ctx, p.c1, 0, 0, 10 * s, 0.9);
     }
   }
   ctx.restore();

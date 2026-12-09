@@ -1713,6 +1713,10 @@ export class Game {
       case 'exparrow': return this.fExArrow(w);
       case 'roots': return this.fRoots(w);
       case 'lightwave': return this.fLightwave(w);
+      case 'wolf': return this.fWolf(w);
+      case 'phoenix': return this.fPhoenix(w);
+      case 'spirit': return this.fSpirit(w);
+      case 'spore': return this.fSpore(w);
       default: P.cast = 0; return true;
     }
   }
@@ -1910,6 +1914,85 @@ export class Game {
       });
     }
     sfx('holy');
+    return true;
+  }
+
+  private fWolf(w: WeaponState): boolean {
+    if (!this.needTarget(520)) return false;
+    const P = this.player;
+    const n = this.amountOf(w);
+    const sp = this.speedOf(w);
+    for (let i = 0; i < n; i++) {
+      this.schedule(i * 0.18, () => {
+        const a = rand() * TAU;
+        const { d, crit } = this.roll(w, this.dmgOf(w));
+        this.projs.push(this.mkProj({
+          x: P.x, y: P.y - 18, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 13, dmg: d, crit, pierce: this.pierceOf(w), life: this.durOf(w),
+          style: 'wolf', c1: w.def.color, c2: w.def.color2, homing: 9, wid: w.id, speed: sp, kb: 170, size: this.sizeOf(w),
+        }));
+        this.burst(P.x, P.y - 18, 7, w.def.color, { speed: 130, life: 0.35, size: 3.5 });
+      });
+    }
+    sfx('holy');
+    return true;
+  }
+
+  private fPhoenix(w: WeaponState): boolean {
+    if (!this.needTarget(520)) return false;
+    const P = this.player;
+    const n = this.amountOf(w);
+    const sp = this.speedOf(w);
+    for (let i = 0; i < n; i++) {
+      this.schedule(i * 0.22, () => {
+        const a = rand() * TAU;
+        const { d, crit } = this.roll(w, this.dmgOf(w));
+        this.projs.push(this.mkProj({
+          x: P.x, y: P.y - 34, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 15, dmg: d, crit, pierce: this.pierceOf(w), life: this.durOf(w),
+          style: 'phoenix', c1: w.def.color, c2: w.def.color2, homing: 6, wid: w.id, speed: sp, kb: 150, size: this.sizeOf(w),
+        }));
+        this.burst(P.x, P.y - 34, 10, '#ffb02e', { speed: 150, life: 0.45, size: 4 });
+      });
+    }
+    sfx('holy');
+    return true;
+  }
+
+  private fSpirit(w: WeaponState): boolean {
+    if (!this.needTarget(440)) return false;
+    const P = this.player;
+    const { ang } = this.aim(440);
+    const n = this.amountOf(w);
+    const sp = this.speedOf(w);
+    this.faceAng(ang);
+    for (let i = 0; i < n; i++) {
+      const a = ang + (i - (n - 1) / 2) * 0.16;
+      const { d, crit } = this.roll(w, this.dmgOf(w));
+      this.projs.push(this.mkProj({
+        x: P.x + Math.cos(a) * 12, y: P.y - 18, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 8 * this.sizeOf(w), dmg: d, crit, pierce: this.pierceOf(w), life: 1.1,
+        style: 'bolt', c1: w.def.color, c2: w.def.color2, wid: w.id, kb: 90, size: this.sizeOf(w),
+      }));
+    }
+    sfx('holy');
+    return true;
+  }
+
+  private fSpore(w: WeaponState): boolean {
+    if (!this.needTarget(400)) return false;
+    const P = this.player;
+    const n = this.amountOf(w);
+    const targets = this.randomTargets(n, 360);
+    this.faceAng(P.aim);
+    for (const t of targets) {
+      const { d, crit } = this.roll(w, this.dmgOf(w));
+      const x = t.x, y = t.y;
+      this.addFx('flask', P.x, P.y - 24, 0.5, { c1: w.def.color, c2: w.def.color2, d: { tx: x, ty: y } });
+      this.schedule(0.5, () => {
+        this.addFx('ring', x, y, 0.5, { size: this.areaOf(w), c1: w.def.color, c2: w.def.color2, z: 0 });
+        this.burst(x, y, 14, w.def.color, { speed: 140, life: 0.6, size: 5, grav: 90 });
+        this.addZone({ kind: 'poison', x, y, r: this.areaOf(w), life: this.durOf(w), dmg: d, c1: w.def.color, c2: w.def.color2, slow: 0.35, crit });
+        sfx('ice');
+      });
+    }
     return true;
   }
 

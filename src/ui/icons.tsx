@@ -57,7 +57,7 @@ export function IconTile({ name, imgKey, color, size = 48, level, max }: { name:
           src={`assets/skills/${img}.png`}
           alt=""
           draggable={false}
-          className="h-full w-full rounded-xl object-contain p-[1px]"
+          className="h-full w-full rounded-xl object-cover"
           onError={() => setImgFail(true)}
         />
       ) : (
