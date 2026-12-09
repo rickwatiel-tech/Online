@@ -522,6 +522,15 @@ function drawProj(ctx: Ctx, p: Proj, now: number) {
   ctx.save();
   ctx.translate(p.x, p.y);
   const s = p.size;
+  // motion trail — smooths fast projectiles into streaks
+  const sp = Math.hypot(p.vx, p.vy);
+  if (sp > 140) {
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 1; i <= 3; i++) {
+      drawGlow(ctx, p.c2, -p.vx * 0.009 * i, -p.vy * 0.009 * i, (11 - i * 2.4) * s, 0.16 / i);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
   const fx = PROJ_FX[p.style];
   if (fx) {
     const [clip, n, h0] = fx;
@@ -565,7 +574,7 @@ function drawProj(ctx: Ctx, p: Proj, now: number) {
       break;
     }
     case 'shuriken': {
-      ctx.rotate(p.rot);
+      ctx.rotate(p.rot + now * 18);
       ctx.globalCompositeOperation = 'lighter';
       drawGlow(ctx, p.c2, 0, 0, 22 * s, 0.7);
       ctx.globalCompositeOperation = 'source-over';

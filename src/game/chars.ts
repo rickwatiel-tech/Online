@@ -720,6 +720,9 @@ function drawHeroBitmap(g: Ctx, img: HTMLImageElement, form: FormDef, t: number,
   if (o.scale) g.scale(o.scale, o.scale);
   g.scale(o.face, 1);
   if (form.tier === 1) aura(g, form, t);
+  // idle breathing + run lean — keeps motion alive between frames
+  if (moving) g.rotate(Math.sin(walk) * 0.03);
+  else g.scale(1, 1 + Math.sin(t * 2.4) * 0.016);
   g.translate(cast * 3, -bob);
   if (cast > 0) g.rotate(-0.05 * cast);
   g.drawImage(img, -W / 2, -H + 2, W, H);
