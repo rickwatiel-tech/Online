@@ -272,15 +272,15 @@ export function GameView({ save, formId, mapId, onEnd }: Props) {
           )}
 
           {/* Right: loadout */}
-          <div className="absolute right-2 top-[58px] flex max-w-[44vw] flex-col items-end gap-1.5 sm:right-3 sm:top-10">
-            <div className="flex flex-wrap justify-end gap-1.5">
+          <div className="absolute right-2 top-[58px] flex max-w-[52vw] flex-col items-end gap-2.5 sm:right-3 sm:top-10">
+            <div className="flex flex-wrap justify-end gap-2.5">
               {hud.weapons.map((w) => (
-                <IconTile key={w.id} name={WEAPONS[w.id].icon} color={WEAPONS[w.id].color2} size={36} level={w.level} />
+                <IconTile key={w.id} name={WEAPONS[w.id].icon} color={WEAPONS[w.id].color2} size={52} level={w.level} />
               ))}
             </div>
-            <div className="flex flex-wrap justify-end gap-1.5">
+            <div className="flex flex-wrap justify-end gap-2.5">
               {hud.passives.map((p) => (
-                <IconTile key={p.id} name={PASSIVES[p.id].icon} color={PASSIVES[p.id].color} size={30} level={p.level} max={PASSIVES[p.id].max} />
+                <IconTile key={p.id} name={PASSIVES[p.id].icon} color={PASSIVES[p.id].color} size={46} level={p.level} max={PASSIVES[p.id].max} />
               ))}
             </div>
           </div>

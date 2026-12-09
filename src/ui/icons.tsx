@@ -34,9 +34,10 @@ export function GameIcon({ name, size = 22, className, style }: { name: string; 
 export function IconTile({ name, color, size = 48, level, max }: { name: string; color: string; size?: number; level?: number; max?: number }) {
   const [imgFail, setImgFail] = useState(false);
   const img = imgFail ? null : SKILL_IMG[name];
+  const isMax = level !== undefined && level >= (max ?? 8);
   return (
     <div
-      className="relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl"
+      className="relative flex shrink-0 items-center justify-center rounded-xl"
       style={{
         width: size,
         height: size,
@@ -51,7 +52,7 @@ export function IconTile({ name, color, size = 48, level, max }: { name: string;
           src={`assets/skills/${img}.png`}
           alt=""
           draggable={false}
-          className="h-full w-full object-cover"
+          className="h-full w-full rounded-xl object-cover"
           onError={() => setImgFail(true)}
         />
       ) : (
@@ -59,10 +60,14 @@ export function IconTile({ name, color, size = 48, level, max }: { name: string;
       )}
       {level !== undefined && (
         <span
-          className="absolute -bottom-1.5 -right-1.5 rounded-md px-1 text-[10px] font-bold leading-4"
-          style={{ background: level >= (max ?? 8) ? '#ffd54a' : '#0c0818', color: level >= (max ?? 8) ? '#3a2400' : '#fff', border: `1px solid ${color}` }}
+          className="absolute -bottom-1.5 -right-1.5 min-w-[21px] rounded-lg px-1 text-center text-[13px] font-black leading-[21px] shadow-[0_2px_6px_rgba(0,0,0,0.7)]"
+          style={{
+            background: isMax ? '#ffd54a' : '#120c26',
+            color: isMax ? '#3a2400' : '#ffffff',
+            border: `2px solid ${isMax ? '#fff0b0' : color}`,
+          }}
         >
-          {level >= (max ?? 8) ? 'MAX' : level}
+          {isMax ? '★' : level}
         </span>
       )}
     </div>

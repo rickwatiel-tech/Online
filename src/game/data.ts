@@ -86,11 +86,11 @@ export interface AttrDef {
 export const ATTR_ORDER: AttrId[] = ['str', 'agi', 'con', 'lck', 'int', 'wis', 'cha'];
 
 export const ATTRS: Record<AttrId, AttrDef> = {
-  str: { id: 'str', name: 'Power', short: 'STR', icon: 'sword', color: '#ff7a5c', desc: 'Increases physical attack damage.', per: '+0.25% physical damage' },
+  str: { id: 'str', name: 'Power', short: 'STR', icon: 'sword', color: '#ff7a5c', desc: 'Increases physical attack damage.', per: '+0.05% physical damage' },
   agi: { id: 'agi', name: 'Alacrity', short: 'AGI', icon: 'wind', color: '#7fe3ff', desc: 'Improves physical accuracy, evasion, critical hit chance and blocking.', per: '+0.015% crit / dodge / block' },
   con: { id: 'con', name: 'Health', short: 'CON', icon: 'heart', color: '#ff6a8a', desc: 'Increases maximum HP, physical defense and health recovery.', per: '+0.5 HP, +0.025 armor, +0.008 HP/s' },
-  lck: { id: 'lck', name: 'Luck', short: 'LCK', icon: 'clover', color: '#7dff8a', desc: 'Improves accuracy, double critical hit chance and certain defensive capabilities.', per: '+0.01% crit, +0.015% double crit, +0.01% block' },
-  int: { id: 'int', name: 'Knowledge', short: 'INT', icon: 'bookopen', color: '#b09aff', desc: 'Increases magical and elemental attack damage.', per: '+0.25% magical damage' },
+  lck: { id: 'lck', name: 'Luck', short: 'LCK', icon: 'clover', color: '#7dff8a', desc: 'Improves accuracy, double critical hit chance and item find.', per: '+0.01% crit, +0.015% double crit, +0.02% item find' },
+  int: { id: 'int', name: 'Knowledge', short: 'INT', icon: 'bookopen', color: '#b09aff', desc: 'Increases magical and elemental attack damage.', per: '+0.05% magical damage' },
   wis: { id: 'wis', name: 'Wisdom', short: 'WIS', icon: 'crown', color: '#ffd166', desc: 'Improves magical resistance, status resistance, healing effectiveness and experience bonuses.', per: '+0.03% resist, +0.1% healing, +0.03% XP' },
   cha: { id: 'cha', name: 'Charisma', short: 'CHA', icon: 'sparkle', color: '#ff9ad8', desc: 'Cooldowns, skill effect duration and power of support skills.', per: '-0.015% cooldowns, +0.03% duration, +0.05% support' },
 };
@@ -101,12 +101,13 @@ export type AttrLevels = Partial<Record<AttrId, number>>;
 // exactly as described in ATTRS.per.
 export function applyAttrs(s: BaseStats, attrs: AttrLevels) {
   const g = (id: AttrId) => attrs[id] || 0;
-  s.phys += 0.0025 * g('str');
-  s.magic += 0.0025 * g('int');
+  s.phys += 0.0005 * g('str');
+  s.magic += 0.0005 * g('int');
   s.luck += 0.00015 * g('agi') + 0.0001 * g('lck');
   s.dodge += 0.00015 * g('agi');
-  s.block += 0.00015 * g('agi') + 0.0001 * g('lck');
+  s.block += 0.00015 * g('agi');
   s.doubleCrit += 0.00015 * g('lck');
+  s.find += 0.0002 * g('lck');
   s.maxHp += 0.5 * g('con');
   s.armor += 0.025 * g('con');
   s.regen += 0.008 * g('con');

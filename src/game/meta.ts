@@ -398,8 +398,8 @@ export interface RunReward {
 
 export function applyRun(s: SaveData, r: RunResult): RunReward {
   const map = mapDef(r.mapId);
-  let charXp = Math.round((r.time / 1.5 + r.kills * 0.8 + r.level * 8) * map.xpMul);
-  if (r.win) charXp *= 2;
+  let charXp = Math.round((r.time / 3 + r.kills * 0.35 + r.level * 4) * map.xpMul);
+  if (r.win) charXp *= 1.5;
   const cls = FORMS[r.formId].cls;
   // Wisdom grants an experience bonus
   const wis = s.classes[cls].attrs.wis || 0;

@@ -760,7 +760,7 @@ export class Game {
     else if (e.elite) { n = 1 + (rand() < 0.35 ? 1 : 0); min = 1; }
     else if (rand() < 0.0022 + this.time * 0.000003) n = 1;
     for (let i = 0; i < n; i++) {
-      const it = generateItem({ time: this.time, luck: st.luck, minRarity: min, boss: e.boss, elite: e.elite });
+      const it = generateItem({ time: this.time, luck: st.luck + st.find, minRarity: min, boss: e.boss, elite: e.elite });
       if (e.final) this.collectItem(it);
       else this.pickups.push({ kind: 'loot', item: it, x: e.x + (n > 1 ? rr(-30, 30) : 0), y: e.y + (n > 1 ? rr(-30, 30) : 0), v: it.rarity, t: 0, pulled: false, speed: 0, z: 0, zv: rr(150, 230) });
     }
@@ -900,9 +900,9 @@ export class Game {
   private enemyMul() {
     const m = this.time / 60;
     return {
-      hp: this.map.hpMul * (1 + 0.3 * m + 0.02 * m * m),
-      dmg: this.map.dmgMul * (1 + 0.07 * m),
-      spd: 1 + 0.015 * m,
+      hp: this.map.hpMul * (1 + 0.42 * m + 0.05 * m * m),
+      dmg: this.map.dmgMul * (1 + 0.12 * m),
+      spd: 1 + 0.02 * m,
     };
   }
 
@@ -912,7 +912,7 @@ export class Game {
     const elite = !!o.elite;
     const e: Enemy = {
       id: this.nextId++, type, def, x, y, kx: 0, ky: 0,
-      hp: def.hp * (def.boss ? this.map.hpMul * (1 + 0.05 * (this.time / 60)) : m.hp) * (elite ? 9 : 1) * (o.hpMul ?? 1), maxHp: 0,
+      hp: def.hp * (def.boss ? this.map.hpMul * (1 + 0.12 * (this.time / 60)) : m.hp) * (elite ? 9 : 1) * (o.hpMul ?? 1), maxHp: 0,
       r: def.r * (elite ? 1.35 : 1), speed: def.speed * Math.min(1.35, m.spd) * (elite ? 0.9 : 1) * rr(0.92, 1.08),
       dmg: def.dmg * m.dmg * (elite ? 1.3 : 1), xp: def.xp * (elite ? 6 : 1), flash: 0, t: rand() * 10, spawn: def.boss ? 1 : 0,
       slowT: 0, slowAmt: 0, burnT: 0, burnDps: 0, poisonT: 0, poisonDps: 0, stunT: 0, dotAcc: 0, elite, boss: !!def.boss, final: false,
