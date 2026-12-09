@@ -17,13 +17,18 @@ const MAP: Record<string, LucideIcon> = {
   fist: HandMetal, phoenix: Sunrise, anvil: Anvil,
 };
 
-// v2 skill-icon pack (public/assets/skills). Keys are icon names.
+// v2 skill-icon pack (public/assets/skills). Keys are SKILL (weapon) ids —
+// each picture is matched to the skill it depicts.
 const SKILL_IMG: Record<string, string> = {
-  sword: 'skill_01', chakram: 'skill_02', tornado: 'skill_03', knife: 'skill_04', swords: 'skill_05',
-  spear: 'skill_06', arrow: 'skill_07', crosshair: 'skill_08', cloudrain: 'skill_09', snowflake: 'skill_10',
-  waves: 'skill_11', sun: 'skill_12', flame: 'skill_13', meteor: 'skill_14', cross: 'skill_15',
-  phoenix: 'skill_16', sparkles: 'skill_17', zap: 'skill_18', cloudzap: 'skill_19', cloud: 'skill_20',
-  ghost: 'skill_21', bird: 'skill_22', paw: 'skill_23', bomb: 'skill_24', orbit: 'skill_25',
+  slash: 'skill_02', shield: 'skill_26', slam: 'skill_27', lance: 'skill_05', banner: 'skill_28',
+  fireball: 'skill_12', lightning: 'skill_29', frost: 'skill_09', arcane: 'skill_19', blackhole: 'skill_20',
+  dagger: 'skill_04', shuriken: 'skill_30', poison: 'skill_24', chakram: 'skill_31', knifestorm: 'skill_03',
+  arrow: 'skill_07', rain: 'skill_06', trap: 'skill_32', exparrow: 'skill_14', roots: 'skill_33',
+  smite: 'skill_13', aura: 'skill_17', tome: 'skill_18', cross: 'skill_15', lightwave: 'skill_11',
+  summon: 'skill_23', wolf: 'skill_22', phoenix: 'skill_16', spirit: 'skill_21', spore: 'skill_34',
+  // evolved-form / misc skills that can still appear
+  hammer: 'skill_27', whirl: 'skill_03', meteor: 'skill_14', thunder: 'skill_29', phantom: 'skill_05',
+  smoke: 'skill_20', hawk: 'skill_22', snipe: 'skill_08', sanctuary: 'skill_17', halo: 'skill_15',
 };
 
 export function GameIcon({ name, size = 22, className, style }: { name: string; size?: number; className?: string; style?: CSSProperties }) {
@@ -31,9 +36,9 @@ export function GameIcon({ name, size = 22, className, style }: { name: string; 
   return <I size={size} className={className} style={style} strokeWidth={2.2} />;
 }
 
-export function IconTile({ name, color, size = 48, level, max }: { name: string; color: string; size?: number; level?: number; max?: number }) {
+export function IconTile({ name, imgKey, color, size = 48, level, max }: { name: string; imgKey?: string; color: string; size?: number; level?: number; max?: number }) {
   const [imgFail, setImgFail] = useState(false);
-  const img = imgFail ? null : SKILL_IMG[name];
+  const img = imgFail ? null : (imgKey ? SKILL_IMG[imgKey] : null);
   const isMax = level !== undefined && level >= (max ?? 8);
   return (
     <div
@@ -52,7 +57,7 @@ export function IconTile({ name, color, size = 48, level, max }: { name: string;
           src={`assets/skills/${img}.png`}
           alt=""
           draggable={false}
-          className="h-full w-full rounded-xl object-cover"
+          className="h-full w-full rounded-xl object-contain p-[1px]"
           onError={() => setImgFail(true)}
         />
       ) : (

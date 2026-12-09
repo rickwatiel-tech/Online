@@ -275,7 +275,7 @@ export function GameView({ save, formId, mapId, onEnd }: Props) {
           <div className="absolute right-2 top-[92px] flex max-w-[48vw] flex-col items-end gap-2.5 sm:right-3 sm:top-10">
             <div className="flex flex-wrap justify-end gap-2.5">
               {hud.weapons.map((w) => (
-                <IconTile key={w.id} name={WEAPONS[w.id].icon} color={WEAPONS[w.id].color2} size={52} level={w.level} />
+                <IconTile key={w.id} name={WEAPONS[w.id].icon} imgKey={w.id} color={WEAPONS[w.id].color2} size={52} level={w.level} />
               ))}
             </div>
             <div className="flex flex-wrap justify-end gap-2.5">
@@ -355,7 +355,7 @@ export function GameView({ save, formId, mapId, onEnd }: Props) {
               >
                 <div className="absolute inset-x-0 top-0 h-1" style={{ background: `linear-gradient(90deg, transparent, ${c.color}, transparent)` }} />
                 <div className="mb-3 flex items-center gap-3">
-                  <IconTile name={c.icon} color={c.color} size={58} />
+                  <IconTile name={c.icon} imgKey={c.kind === 'weapon' ? c.id : undefined} color={c.color} size={58} />
                   <div className="min-w-0">
                     <div className="font-display text-base font-bold leading-tight text-white">{c.name}</div>
                     <div className="mt-1 flex items-center gap-1.5">

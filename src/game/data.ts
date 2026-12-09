@@ -235,7 +235,7 @@ export const CLASSES: Record<BaseClassId, ClassDef> = {
     desc: 'A devout healer who smites the unholy with pillars of light and mends her own wounds.',
     base: { maxHp: 115, speed: 138, regen: 0.9, growth: 1.1, magnet: 85 },
     start: 'smite',
-    pool: ['smite', 'aura', 'tome', 'lightwave', 'halo'],
+    pool: ['smite', 'aura', 'tome', 'cross', 'lightwave'],
     ult: { id: 'judgement', name: 'Divine Judgement', desc: 'Heal half your life and rain holy pillars upon the damned.', cd: 50 },
     branches: ['bishop', 'inquisitor'],
   },
@@ -246,7 +246,7 @@ export const CLASSES: Record<BaseClassId, ClassDef> = {
     desc: 'A mystic who bonds with beasts. Her familiars fight for her while she channels arcane support from the rear.',
     base: { maxHp: 104, speed: 132, might: 1.05, area: 1.06, cooldown: 0.98 },
     start: 'summon',
-    pool: ['summon', 'fireball', 'frost', 'rain', 'banner'],
+    pool: ['summon', 'wolf', 'phoenix', 'spirit', 'spore'],
     ult: { id: 'stampede', name: 'Beast Stampede', desc: 'Your beasts surge into a frenzied stampede — twice as fast and twice as fierce for a short time.', cd: 44 },
     branches: ['beastcaller', 'spirittamer'],
   },
@@ -260,7 +260,7 @@ export const FORMS: Record<string, FormDef> = {
     desc: 'Where every knight begins.',
     perk: { id: 'none', name: 'Determination', desc: 'No special perk — reborn forms unlock powerful perks.' },
     palette: { main: '#9fb4d4', sub: '#c0392b', accent: '#f2c14e', glow: '#7fb0ff', skin: '#f3cfa6' },
-    adorn: 'none', mul: {}, add: {}, start: ['slash'], pool: ['slash', 'shield', 'slam'],
+    adorn: 'none', mul: {}, add: {}, start: ['slash'], pool: ['slash', 'shield', 'slam', 'lance', 'banner'],
   }),
   paladin: F({
     id: 'paladin', cls: 'squire', tier: 1, name: 'Paladin', title: 'Radiant Bulwark',
@@ -284,7 +284,7 @@ export const FORMS: Record<string, FormDef> = {
     desc: 'A spark of power waiting to blaze.',
     perk: { id: 'none', name: 'Curiosity', desc: 'No special perk — reborn forms unlock powerful perks.' },
     palette: { main: '#6a5bd8', sub: '#2f2780', accent: '#ffd166', glow: '#9a86ff', skin: '#f3cfa6' },
-    adorn: 'none', mul: {}, add: {}, start: ['fireball'], pool: ['fireball', 'lightning', 'frost'],
+    adorn: 'none', mul: {}, add: {}, start: ['fireball'], pool: ['fireball', 'lightning', 'frost', 'arcane', 'blackhole'],
   }),
   pyromancer: F({
     id: 'pyromancer', cls: 'mage', tier: 1, name: 'Pyromancer', title: 'Lord of Embers',
@@ -308,7 +308,7 @@ export const FORMS: Record<string, FormDef> = {
     desc: 'Quick fingers, quicker blades.',
     perk: { id: 'none', name: 'Light Fingers', desc: 'No special perk — reborn forms unlock powerful perks.' },
     palette: { main: '#3a4a63', sub: '#7a45b0', accent: '#d9dde8', glow: '#a99cff', skin: '#f3cfa6' },
-    adorn: 'none', mul: {}, add: {}, start: ['dagger'], pool: ['dagger', 'shuriken', 'poison'],
+    adorn: 'none', mul: {}, add: {}, start: ['dagger'], pool: ['dagger', 'shuriken', 'poison', 'chakram', 'knifestorm'],
   }),
   assassin: F({
     id: 'assassin', cls: 'thief', tier: 1, name: 'Assassin', title: 'Silent Death',
@@ -332,7 +332,7 @@ export const FORMS: Record<string, FormDef> = {
     desc: 'Patience, aim, release.',
     perk: { id: 'none', name: 'Steady Hand', desc: 'No special perk — reborn forms unlock powerful perks.' },
     palette: { main: '#46995a', sub: '#7a4b25', accent: '#e8d28a', glow: '#8dff9a', skin: '#f3cfa6' },
-    adorn: 'none', mul: {}, add: {}, start: ['arrow'], pool: ['arrow', 'rain', 'trap'],
+    adorn: 'none', mul: {}, add: {}, start: ['arrow'], pool: ['arrow', 'rain', 'trap', 'exparrow', 'roots'],
   }),
   ranger: F({
     id: 'ranger', cls: 'archer', tier: 1, name: 'Ranger', title: 'Warden of the Wild',
@@ -356,7 +356,7 @@ export const FORMS: Record<string, FormDef> = {
     desc: 'Faith is the first weapon.',
     perk: { id: 'none', name: 'Faith', desc: 'No special perk — reborn forms unlock powerful perks.' },
     palette: { main: '#f2efe6', sub: '#d9a61e', accent: '#ffe27a', glow: '#fff0b0', skin: '#f3cfa6' },
-    adorn: 'none', mul: {}, add: {}, start: ['smite'], pool: ['smite', 'aura', 'tome'],
+    adorn: 'none', mul: {}, add: {}, start: ['smite'], pool: ['smite', 'aura', 'tome', 'cross', 'lightwave'],
   }),
   bishop: F({
     id: 'bishop', cls: 'priest', tier: 1, name: 'Bishop', title: 'Shepherd of Souls',
@@ -380,7 +380,7 @@ export const FORMS: Record<string, FormDef> = {
     desc: 'A whisper in the wilds answers her call.',
     perk: { id: 'none', name: 'Wild Bond', desc: 'No special perk — reborn forms unlock powerful perks.' },
     palette: { main: '#8a63d2', sub: '#3b2a66', accent: '#c9a6ff', glow: '#7fe0ff', skin: '#f3cfa6' },
-    adorn: 'none', mul: {}, add: {}, start: ['summon'], pool: ['summon', 'fireball', 'frost'],
+    adorn: 'none', mul: {}, add: {}, start: ['summon'], pool: ['summon', 'wolf', 'phoenix', 'spirit', 'spore'],
   }),
   beastcaller: F({
     id: 'beastcaller', cls: 'summoner', tier: 1, name: 'Beastmaster', title: 'Alpha of the Wild',
@@ -438,7 +438,7 @@ const W = (w: WeaponDef) => w;
 // Which attribute scales each weapon's damage: Power (STR) for physical,
 // Knowledge (INT) for magic/elemental, Charisma (CHA) for support skills.
 export type WeaponPower = 'phys' | 'magic' | 'support';
-const MAGIC_WEAPONS = new Set(['fireball', 'lightning', 'frost', 'meteor', 'thunder', 'arcane', 'blackhole', 'smite', 'tome', 'cross', 'lightwave', 'halo', 'summon', 'phantom', 'roots']);
+const MAGIC_WEAPONS = new Set(['fireball', 'lightning', 'frost', 'meteor', 'thunder', 'arcane', 'blackhole', 'smite', 'tome', 'cross', 'lightwave', 'halo', 'summon', 'phantom', 'roots', 'wolf', 'phoenix', 'spirit', 'spore']);
 const SUPPORT_WEAPONS = new Set(['banner', 'aura', 'sanctuary']);
 export function weaponPower(id: string): WeaponPower {
   if (MAGIC_WEAPONS.has(id)) return 'magic';
@@ -453,6 +453,10 @@ export const WEAPONS: Record<string, WeaponDef> = {
   whirl: W({ id: 'whirl', name: 'Crimson Whirlwind', desc: 'Spin in a vortex of blades that tears through everything near you.', kind: 'Spin', color: '#ffb0a0', color2: '#d1202e', icon: 'tornado', dmg: 9, cd: 4.4, amount: 3, area: 88, speed: 0, dur: 2.4, pierce: 0, growth: ['dmg', 'area', 'dur', 'amt', 'cd', 'dmg'] }),
 
   summon: W({ id: 'summon', name: 'Beast Bond', desc: 'Summons loyal beasts that hunt and fight beside you. The bond deepens with each level — more beasts, fiercer bites.', kind: 'Summon', color: '#c9a6ff', color2: '#7fe0ff', icon: 'paw', dmg: 15, cd: 1.4, amount: 2, area: 1, speed: 380, dur: 0, pierce: 0, growth: ['amt', 'dmg', 'cd', 'dmg', 'amt', 'area'] }),
+  wolf: W({ id: 'wolf', name: 'Feral Wolf', desc: 'A spectral wolf lunges at your enemies, tearing through packs of foes.', kind: 'Homing', color: '#e8e0ff', color2: '#8a6cff', icon: 'ghost', dmg: 17, cd: 2.1, amount: 1, area: 1, speed: 430, dur: 3, pierce: 2, growth: ['amt', 'dmg', 'pierce', 'cd', 'amt', 'dmg'] }),
+  phoenix: W({ id: 'phoenix', name: 'Phoenix Familiar', desc: 'A blazing spirit bird dives at your foes and bursts into cinders.', kind: 'Homing', color: '#ffd9a0', color2: '#ff7a1a', icon: 'phoenix', dmg: 21, cd: 2.9, amount: 1, area: 46, speed: 380, dur: 3, pierce: 3, growth: ['dmg', 'amt', 'area', 'cd', 'amt', 'dmg'] }),
+  spirit: W({ id: 'spirit', name: 'Spirit Bolt', desc: 'Volleys of primal spirit magic seek out enemies on their own.', kind: 'Projectile', color: '#f0e0ff', color2: '#a05cff', icon: 'wand', dmg: 11, cd: 1.1, amount: 2, area: 1, speed: 500, dur: 0, pierce: 1, growth: ['amt', 'dmg', 'cd', 'pierce', 'amt', 'dmg'] }),
+  spore: W({ id: 'spore', name: 'Spore Bloom', desc: 'A choking bloom of toxic spores damages and slows enemies inside.', kind: 'Zone', color: '#b5ff7a', color2: '#2f9e18', icon: 'flask', dmg: 7, cd: 4.2, amount: 1, area: 92, speed: 0, dur: 3.2, pierce: 0, growth: ['dmg', 'area', 'dur', 'amt', 'dmg', 'cd'] }),
   fireball: W({ id: 'fireball', name: 'Fireball', desc: 'Hurls a blazing orb that explodes on impact.', kind: 'Projectile', color: '#ffd27a', color2: '#ff4d0a', icon: 'flame', dmg: 21, cd: 1.6, amount: 1, area: 54, speed: 330, dur: 0, pierce: 0, growth: ['dmg', 'amt', 'area', 'cd', 'dmg', 'amt'] }),
   lightning: W({ id: 'lightning', name: 'Chain Lightning', desc: 'A bolt leaps from foe to foe, stunning each.', kind: 'Chain', color: '#e6f4ff', color2: '#6a86ff', icon: 'zap', dmg: 19, cd: 1.9, amount: 1, area: 150, speed: 0, dur: 0, pierce: 3, growth: ['dmg', 'pierce', 'amt', 'cd', 'pierce', 'dmg'] }),
   frost: W({ id: 'frost', name: 'Frost Nova', desc: 'An icy burst chills and slows everything around you.', kind: 'Nova', color: '#d4f8ff', color2: '#46b4ff', icon: 'snowflake', dmg: 13, cd: 3.1, amount: 1, area: 118, speed: 0, dur: 2, pierce: 0, growth: ['dmg', 'area', 'dur', 'cd', 'dmg', 'area'] }),
