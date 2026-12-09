@@ -22,8 +22,17 @@ function morphFill(d, w, h, keepDark = false) {
       }
       if (on >= 5) add.push(i);
     }
+    // fill with the local neighbour colour (flat beige glints on dark fabric)
     for (const i of add) {
-      d[i] = 235; d[i + 1] = 225; d[i + 2] = 210; d[i + 3] = 255;
+      const x = (i / 4) % w, y = (i / 4 / w) | 0;
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const j = ((y + dy) * w + x + dx) * 4;
+        if (d[j + 3] !== 0) { r += d[j]; g += d[j + 1]; b += d[j + 2]; n++; }
+      }
+      if (n) { d[i] = r / n; d[i + 1] = g / n; d[i + 2] = b / n; }
+      else { d[i] = 235; d[i + 1] = 225; d[i + 2] = 210; }
+      d[i + 3] = 255;
     }
   }
   if (keepDark) return;
@@ -83,30 +92,63 @@ function finalize(cv, d, cw, chh) {
   return out;
 }
 
-// keep a component if it is big (figure parts; decorations are pre-scrubbed),
-// if its pixels touch the main component within 8px, or (bootsZone) if it lies
-// in the center-bottom boots strip (the boots are separated from the dress by a
-// deep shadow gap of 18-25px)
-function keepByTouch(cs, d, w, h, bootsZone = false) {
+// gold-warm pixel = mockup ring-gold / warm brown (see stripRing)
+function goldWarm(d, i) {
+  return (d[i] >= 130 && d[i] - d[i + 2] >= 55 && d[i + 1] >= 80 && d[i + 2] <= 135) ||
+    (d[i] >= 75 && d[i] > d[i + 1] && d[i + 1] >= d[i + 2] && d[i] - d[i + 2] >= 25 && d[i + 2] <= 140);
+}
+function goldFrac(c, d, w) {
+  let g = 0;
+  for (const p of c.pts) if (goldWarm(d, p * 4)) g++;
+  return g / c.n;
+}
+
+// Keep the figure, drop the mockup's dashed ring and leftover specks. The
+// painted bodies fragment into islands across dark shading (>8px gaps), so we
+// seed big/zone comps and grow to neighbours; ring dashes are excluded by
+// position+colour (bottom band, gold-warm, outside the boots strip) and by
+// shape (pure-gold horizontal dashes never grow into).
+function keepFigure(cs, d, w, h) {
   const main = cs.slice().sort((a, b) => b.n - a.n)[0];
-  const near = new Uint8Array(w * h);
-  for (const p of main.pts) {
-    const px = p % w, py = (p / w) | 0;
-    for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) {
-      const nx = px + dx, ny = py + dy;
-      if (nx >= 0 && ny >= 0 && nx < w && ny < h) near[ny * w + nx] = 1;
-    }
+  const frac = new Map();
+  const f = (c) => { if (!frac.has(c)) frac.set(c, goldFrac(c, d, w)); return frac.get(c); };
+  const inZone = (c) => {
+    const [x0, y0, x1] = c.bbox;
+    return x0 >= 0.40 * w && x1 <= 0.62 * w && y0 >= 0.86 * h;
+  };
+  const ringLike = (c) => {
+    const [x0, y0] = c.bbox;
+    return y0 >= 0.85 * h && f(c) > 0.6 && !inZone(c);
+  };
+  const kept = new Set([main]);
+  for (const c of cs) {
+    if (c === main || ringLike(c)) continue;
+    const [x0, y0] = c.bbox;
+    if (c.n >= 600 || (y0 < 0.35 * h && c.n >= 60) || (inZone(c) && c.n >= 200)) kept.add(c);
   }
-  const kept = cs.filter(c => {
-    if (c === main || c.n >= 5000) return true;
-    if (bootsZone) {
-      const [x0, y0, x1, y1] = c.bbox;
-      if (c.n >= 30 && x0 >= 0.38 * w && x1 <= 0.62 * w && y0 >= 0.85 * h) return true;
+  // grow to neighbours within 24px (dark shading gaps); pure-gold horizontal
+  // dashes never grow; vertical gold strips (staff shafts) may.
+  for (let pass = 0; pass < 6; pass++) {
+    const near = new Uint8Array(w * h);
+    for (const c of kept) for (const p of c.pts) {
+      const px = p % w, py = (p / w) | 0;
+      for (let dy = -24; dy <= 24; dy++) for (let dx = -24; dx <= 24; dx++) {
+        const nx = px + dx, ny = py + dy;
+        if (nx >= 0 && ny >= 0 && nx < w && ny < h) near[ny * w + nx] = 1;
+      }
     }
-    return c.n >= 200 && c.pts.some(p => near[p]);
-  });
+    let added = 0;
+    for (const c of cs) {
+      if (kept.has(c) || ringLike(c) || c.n < 60) continue;
+      const [, y0, x1, y1] = c.bbox;
+      const vertical = (y1 - y0) >= 2 * (x1 - c.bbox[0]);
+      if (!(f(c) < 0.75 || vertical)) continue;
+      if (c.pts.some(p => near[p])) { kept.add(c); added++; }
+    }
+    if (!added) break;
+  }
   const wipe = new Uint8Array(w * h);
-  for (const c of cs) if (!kept.includes(c)) for (const q of c.pts) wipe[q] = 1;
+  for (const c of cs) if (!kept.has(c)) for (const q of c.pts) wipe[q] = 1;
   for (let q = 0; q < w * h; q++) if (wipe[q]) d[q * 4 + 3] = 0;
 }
 
@@ -131,7 +173,7 @@ function extract(src, x0, y0, x1, y1, lumMin = 72) {
     }
     morphFill(d, cw, chh, true);
     const cs2 = comps(d, cw, chh).sort((a, b) => b.n - a.n);
-    keepByTouch(cs2, d, cw, chh, true);
+    keepFigure(cs2, d, cw, chh);
     g.putImageData(id, 0, 0);
     return finalize(cv, d, cw, chh);
   }
@@ -142,7 +184,7 @@ function extract(src, x0, y0, x1, y1, lumMin = 72) {
     else d[i + 3] = 255;
   }
   morphFill(d, cw, chh);
-  keepByTouch(comps(d, cw, chh), d, cw, chh);
+  keepFigure(comps(d, cw, chh), d, cw, chh);
   g.putImageData(id, 0, 0);
   return finalize(cv, d, cw, chh);
 }
@@ -169,7 +211,7 @@ function scrubDecor(img) {
   for (const c of comps(mask.data, W, H)) {
     const [x0, y0, x1, y1] = c.bbox;
     const decor =
-      y1 <= 105 ||                                        // title band
+      y1 <= 130 ||                                        // title + top frame line
       y0 >= 780 ||                                        // nameplates / bottom
       x1 <= 65 || x0 >= 1485 ||                           // side frames
       (x1 <= 210 && y1 <= 210) ||                         // top-left corner
