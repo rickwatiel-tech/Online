@@ -8,6 +8,7 @@ import {
 } from '../game/meta';
 import { drawGlow, hash2 } from '../game/art';
 import { drawCharacter } from '../game/chars';
+import { HERO3_ANCHOR } from '../game/art-assets';
 import { sfx } from '../game/audio';
 import { Bar, Btn, Panel, Stars } from './kit';
 import { CharPreview } from './CharPreview';
@@ -139,7 +140,11 @@ export function Hall({ save, mutate, onPlay, onBack, onArmory }: Props) {
                     src={'assets/hero3/hero3_' + formId + '.png'}
                     alt={form.name}
                     className="relative z-10 block max-h-[290px] object-contain drop-shadow-[0_12px_26px_rgba(0,0,0,0.55)]"
-                    style={{ filter: unlocked ? undefined : 'brightness(0.35) saturate(0.3)' }}
+                    style={{
+                      filter: unlocked ? undefined : 'brightness(0.35) saturate(0.3)',
+                      // shift the art so the character's body axis (HERO3_ANCHOR) sits on the ring center
+                      transform: `translateX(${((0.5 - (HERO3_ANCHOR[formId] ?? 0.5)) * 100).toFixed(1)}%)`,
+                    }}
                   />
                   {/* glow pool + dashed ring anchored to the art's feet (image bottom edge) */}
                   <div className="pointer-events-none absolute left-1/2 top-full h-24 w-52 -translate-x-1/2 -translate-y-[58px] rounded-[50%] blur-lg" style={{ background: `radial-gradient(ellipse, ${form.palette.glow}66, transparent 70%)` }} />

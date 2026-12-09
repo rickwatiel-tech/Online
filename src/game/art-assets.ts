@@ -5,6 +5,16 @@
 
 const A = 'assets/';
 
+// Body-axis x fraction within each hero3 art (0..1) — the art is offset so this line lands on the ring center
+export const HERO3_ANCHOR: Record<string, number> = {
+  squire: 0.51, paladin: 0.56, berserker: 0.48,
+  mage: 0.45, pyromancer: 0.47, stormcaller: 0.44,
+  thief: 0.6, assassin: 0.5, phantom: 0.52,
+  archer: 0.53, ranger: 0.46, sharpshooter: 0.48,
+  priest: 0.51, bishop: 0.5, inquisitor: 0.5,
+  summoner: 0.5, beastcaller: 0.48, spirittamer: 0.51,
+};
+
 const MANIFEST: Record<string, string> = {
   // heroes
   hero_squire: A + 'sprites/hero_knight.png',

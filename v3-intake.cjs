@@ -299,24 +299,14 @@ function recenter(cv) {
         .sort((a, b) => a.x0 - b.x0);
       if (headGroups[0]) {
         const gW = headGroups[0].x1 - headGroups[0].x0;
-        const glyphs = compsOf(crop(head, headGroups[0]), 60)
-          .filter((gl) => gl.x1 - gl.x0 >= 8 && gl.y1 - gl.y0 >= 14 && gl.x0 > 4 && gl.x1 < gW - 4 && gl.x1 - gl.x0 < gW * 0.5) // drops frame lines, slivers, thin flourishes
-          .sort((a, b) => a.x0 - b.x0);
-        // icon = leading glyph chain (gap <= 13), capped at 84px total width so title letters stop the chain
-        const iconGlyphs = [];
-        if (glyphs.length) {
-          iconGlyphs.push(glyphs[0]);
-          for (let k = 1; k < glyphs.length; k++) {
-            const gl = glyphs[k], last = iconGlyphs[iconGlyphs.length - 1];
-            const totalW = Math.max(...iconGlyphs.map((s) => s.x1), gl.x1) - Math.min(...iconGlyphs.map((s) => s.x0), gl.x0);
-            if (gl.x0 - last.x1 <= 13 && totalW <= 84) iconGlyphs.push(gl);
-            else break;
-          }
-        }
-        if (iconGlyphs.length) {
+        // icon = the tallest glyph in the interior (icons 56-64px tall, title letters ~28-35)
+        const interior = compsOf(crop(head, headGroups[0]), 60)
+          .filter((gl) => gl.x0 > 8 && gl.x1 < gW - 8 && gl.y1 - gl.y0 >= 20);
+        if (interior.length) {
+          const iconComp = interior.reduce((a, b) => (b.y1 - b.y0 > a.y1 - a.y0 ? b : a), interior[0]);
           const bb = {
-            x0: Math.min(...iconGlyphs.map((s) => s.x0)), x1: Math.max(...iconGlyphs.map((s) => s.x1)),
-            y0: Math.min(...iconGlyphs.map((s) => s.y0)), y1: Math.max(...iconGlyphs.map((s) => s.y1)),
+            x0: iconComp.x0 + headGroups[0].x0, x1: iconComp.x1 + headGroups[0].x0,
+            y0: iconComp.y0 + headGroups[0].y0, y1: iconComp.y1 + headGroups[0].y0,
           };
           if (bb.x1 - bb.x0 > 18 && bb.x1 - bb.x0 < 130 && bb.y1 - bb.y0 < 110) {
             const icon = trim(crop(head, bb));
