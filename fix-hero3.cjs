@@ -2,7 +2,7 @@
 const napi = require('@napi-rs/canvas');
 const fs = require('fs');
 
-const SRC = '/tmp/hero3_orig';
+const SRC = '/tmp/v3_cut/hero3';
 const OUT = '/tmp/hero3_clean';
 
 (async () => {
@@ -87,7 +87,7 @@ const OUT = '/tmp/hero3_clean';
     });
     const isFlat = (c) => {
       const cw = c.x1 - c.x0 + 1, chh = c.y1 - c.y0 + 1;
-      return ((cw >= 1.3 * chh && chh <= 45) || chh <= 16) && c.n <= 600;
+      return ((cw >= 1.3 * chh && chh <= 45) || chh <= 16) && c.n <= 6000;
     };
     const isBottom = (c) => {
       const chh = c.y1 - c.y0 + 1;
@@ -111,7 +111,8 @@ const OUT = '/tmp/hero3_clean';
         const c = comps[mi];
         let drop = !clKeep;
         if (!drop && isBottom(c)) {
-          if (c.n >= 150 && isFlat(c)) drop = true;
+          if (c.n < 60 && c.y0 >= main.y0 + 0.9 * mainH) drop = true; // bottom-edge dust
+          else if (c.n >= 150 && isFlat(c)) drop = true;
           else if (c.n < 150 && ringC && isFlat(c)) {
             const col = compColor[mi];
             const dist = Math.hypot(col[0] - ringC[0], col[1] - ringC[1], col[2] - ringC[2]);
@@ -136,9 +137,61 @@ const OUT = '/tmp/hero3_clean';
     const tw = x1 - x0 + 1, th = y1 - y0 + 1;
     const out = napi.createCanvas(tw, th);
     out.getContext('2d').putImageData(px, -x0, -y0); // px holds the cleared pixels; putImageData clips to canvas
-    offsets[f] = { x0, y0, tw, th };
-    fs.writeFileSync(OUT + '/' + f, out.toBuffer('image/png'));
-    console.log(f, w + 'x' + h, '->', tw + 'x' + th, 'clusters:', cls.length, 'dropped:', dropped);
+    let final = out;
+    let fx0 = x0, fy0 = y0, ftw = tw, fth = th;
+
+    // 5. surgical ring trim: painted gold platform rings that TOUCH the boots (same component) — fractional coords on the trimmed art
+    const RING_TRIM = {
+      'hero3_priest.png': { bodyX: [0.235, 0.760], sideFrom: 0.805, allFrom: 0.928, bottomCut: 0.9655 },
+      'hero3_bishop.png': { bodyX: [0.076, 0.929], sideFrom: 0.838, allFrom: 0.900, bottomCut: 0.9424 },
+    };
+    const rt = RING_TRIM[f];
+    if (rt) {
+      const og = final.getContext('2d');
+      const od = og.getImageData(0, 0, tw, th);
+      const odata = od.data;
+      const sideY = Math.floor(th * rt.sideFrom), allY = Math.floor(th * rt.allFrom);
+      for (let y = sideY; y < th; y++) {
+        for (let x = 0; x < tw; x++) {
+          const i = (y * tw + x) * 4 + 3;
+          if (odata[i] <= 8) continue;
+          if (y >= allY || x < rt.bodyX[0] * tw || x > rt.bodyX[1] * tw) odata[i] = 0;
+        }
+      }
+      let rx0 = 1e9, ry0 = 1e9, rx1 = -1, ry1 = -1;
+      for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) {
+        if (odata[(y * tw + x) * 4 + 3] > 8) {
+          if (x < rx0) rx0 = x; if (x > rx1) rx1 = x;
+          if (y < ry0) ry0 = y; if (y > ry1) ry1 = y;
+        }
+      }
+      const out2 = napi.createCanvas(rx1 - rx0 + 1, ry1 - ry0 + 1);
+      out2.getContext('2d').putImageData(od, -rx0, -ry0);
+      final = out2;
+      fx0 = x0 + rx0; fy0 = y0 + ry0; ftw = rx1 - rx0 + 1; fth = ry1 - ry0 + 1;
+    }
+    // 5b. bottom-cut pass (fractions measured on the ring-trimmed frame): removes the ring's inner arc below the soles
+    if (rt && rt.bottomCut) {
+      const fw = final.width, fh = final.height;
+      const og2 = final.getContext('2d');
+      const od2 = og2.getImageData(0, 0, fw, fh);
+      const cutY = Math.floor(fh * rt.bottomCut);
+      for (let y = cutY; y < fh; y++) for (let x = 0; x < fw; x++) od2.data[(y * fw + x) * 4 + 3] = 0;
+      let rx0 = 1e9, ry0 = 1e9, rx1 = -1, ry1 = -1;
+      for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
+        if (od2.data[(y * fw + x) * 4 + 3] > 8) {
+          if (x < rx0) rx0 = x; if (x > rx1) rx1 = x;
+          if (y < ry0) ry0 = y; if (y > ry1) ry1 = y;
+        }
+      }
+      const out3 = napi.createCanvas(rx1 - rx0 + 1, ry1 - ry0 + 1);
+      out3.getContext('2d').putImageData(od2, -rx0, -ry0);
+      final = out3;
+      fx0 += rx0; fy0 += ry0; ftw = rx1 - rx0 + 1; fth = ry1 - ry0 + 1;
+    }
+    offsets[f] = { x0: fx0, y0: fy0, tw: ftw, th: fth };
+    fs.writeFileSync(OUT + '/' + f, final.toBuffer('image/png'));
+    console.log(f, w + 'x' + h, '->', ftw + 'x' + fth, 'clusters:', cls.length, 'dropped:', dropped);
   }
   fs.writeFileSync('/tmp/hero3_offsets.json', JSON.stringify(offsets));
   console.log('DONE');

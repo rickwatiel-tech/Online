@@ -11,17 +11,22 @@ function mkdirp(d) { fs.mkdirSync(d, { recursive: true }); }
 function make(w, h) { return napi.createCanvas(w, h); }
 function ctxOf(cv) { return cv.getContext('2d'); }
 
-function removeBg(cv, tol) {
+function removeBg(cv, tol, ceilDelta) {
   const w = cv.width, h = cv.height;
   const g = ctxOf(cv);
   const id = g.getImageData(0, 0, w, h);
   const d = id.data;
   const filled = new Uint8Array(w * h);
   const stack = [];
+  let bLum = 0, bN = 0;
   for (let x = 0; x < w; x++) { stack.push(x, 0); stack.push(x, h - 1); }
   for (let y = 0; y < h; y++) { stack.push(0, y); stack.push(w - 1, y); }
+  for (let x = 0; x < w; x++) { for (const yy of [0, h - 1]) { const i = yy * w + x; bLum += 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]; bN++; } }
+  for (let y = 0; y < h; y++) { for (const xx of [0, w - 1]) { const i = y * w + xx; bLum += 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]; bN++; } }
+  const lumCeil = ceilDelta != null ? bLum / bN + ceilDelta : Infinity;
+  const lumOf = (i) => 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
   const near = (i, j) =>
-    Math.abs(d[i * 4] - d[j * 4]) + Math.abs(d[i * 4 + 1] - d[j * 4 + 1]) + Math.abs(d[i * 4 + 2] - d[j * 4 + 2]) < tol;
+    Math.abs(d[i * 4] - d[j * 4]) + Math.abs(d[i * 4 + 1] - d[j * 4 + 1]) + Math.abs(d[i * 4 + 2] - d[j * 4 + 2]) < tol && lumOf(j) <= lumCeil;
   while (stack.length) {
     const y = stack.pop();
     const x = stack.pop();

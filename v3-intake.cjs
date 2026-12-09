@@ -12,8 +12,8 @@ function cutCell(img, box, tol) {
   const w = box[2] - box[0] + 1, h = box[3] - box[1] + 1;
   const cv = make(w, h);
   ctxOf(cv).drawImage(img, -box[0], -box[1]);
-  removeBg(cv, tol);
-  islands(cv, 0.0015);
+  removeBg(cv, tol, 25); // brightness ceiling: the flood cannot eat figure pixels brighter than bg+25 (boot soles' soft fades)
+  islands(cv, 0.00006); // kill only sub-13px specks; small body bits (knees, dagger tips) must survive
   return trim(cv);
 }
 
