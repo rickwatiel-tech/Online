@@ -1093,10 +1093,11 @@ const DEFS: Record<string, { fn: Fn; r: number; k: number; q: number }> = {
 // ---- bitmap sprites from the art pack replace the procedural frames when loaded
 const artPatched = new Map<string, HTMLImageElement>();
 
-function mobArtFrames(img: HTMLImageElement, size: number, r: number) {
-  const scale = (size * (r >= 38 ? 1.0 : 1.18)) / Math.max(img.width, img.height);
+function mobArtFrames(img: HTMLImageElement, size: number, _r: number) {
+  // Fit the WHOLE sprite inside the box (contain, centered) — never crop any part.
+  const scale = Math.min((size - 1) / img.width, (size - 1) / img.height);
   const dw = img.width * scale, dh = img.height * scale;
-  const dx = (size - dw) / 2, dy = size / 2 + r * 0.45 - dh;
+  const dx = (size - dw) / 2, dy = (size - dh) / 2;
   const c = makeCanvas(size, size);
   const g = c.getContext('2d')!;
   g.drawImage(img, dx, dy, dw, dh);

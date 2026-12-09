@@ -2448,7 +2448,6 @@ export class Game {
     this.banner(this.cls.ult.name.toUpperCase(), form.name, pal.glow);
     switch (this.cls.ult.id) {
       case 'stampede': {
-        this.addFx('anim', P.x, P.y, 1.15, { size: 330, d: { clip: 'r21', frames: 1, alpha: 0.9 } });
         const ws = this.weapons.find((x) => x.def.pet) ?? this.weapons[0];
         if (ws) this.fSummon(ws);
         this.petFrenzy = 9;

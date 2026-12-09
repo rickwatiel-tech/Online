@@ -126,7 +126,7 @@ function HeroCard({ clsId, rebirth }: { clsId: BaseClassId; rebirth: number }) {
           <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 sm:justify-start">
             {form.start.map((id) => (
               <span key={id} className="flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] px-2 py-0.5 text-[10px] text-slate-300">
-                <IconTile name={WEAPONS[id].icon} color={WEAPONS[id].color2} size={18} />
+                <IconTile name={WEAPONS[id].icon} imgKey={id} color={WEAPONS[id].color2} size={18} />
                 {WEAPONS[id].name}
               </span>
             ))}
@@ -376,7 +376,7 @@ export function Hall({
               <div className="mt-2 flex flex-col gap-2">
                 {form.start.map((id) => (
                   <div key={id} className="flex items-center gap-3 rounded-xl bg-black/30 p-2 ring-1 ring-white/10">
-                    <IconTile name={WEAPONS[id].icon} color={WEAPONS[id].color2} size={40} />
+                    <IconTile name={WEAPONS[id].icon} imgKey={id} color={WEAPONS[id].color2} size={40} />
                     <div className="min-w-0">
                       <div className="text-sm font-bold text-white">
                         {WEAPONS[id].name}
@@ -389,7 +389,7 @@ export function Hall({
                 <div className="flex items-center gap-2 pt-1 text-xs text-slate-400">
                   <span>Can also learn:</span>
                   {form.pool.filter((id) => !form.start.includes(id)).map((id) => (
-                    <span key={id} title={WEAPONS[id].name}><IconTile name={WEAPONS[id].icon} color={WEAPONS[id].color2} size={28} /></span>
+                    <span key={id} title={WEAPONS[id].name}><IconTile name={WEAPONS[id].icon} imgKey={id} color={WEAPONS[id].color2} size={28} /></span>
                   ))}
                 </div>
                 <div className="flex items-start gap-3 rounded-xl p-2 ring-1" style={{ background: `${form.palette.glow}14`, borderColor: form.palette.glow, boxShadow: `inset 0 0 0 1px ${form.palette.glow}55` }}>
