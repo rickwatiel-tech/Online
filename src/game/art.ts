@@ -1,4 +1,5 @@
 // Shared drawing helpers + procedural environment art (ground tile, props, pickups)
+import { mapDef } from './maps';
 
 export type Ctx = CanvasRenderingContext2D;
 
@@ -93,8 +94,10 @@ export function glowSprite(color: string): HTMLCanvasElement {
   return c;
 }
 export function drawGlow(ctx: Ctx, color: string, x: number, y: number, r: number, a = 1) {
+  ctx.save();
   ctx.globalAlpha = a;
   ctx.drawImage(glowSprite(color), x - r, y - r, r * 2, r * 2);
+  ctx.restore();
 }
 
 // ---------- deterministic rng ----------
@@ -118,16 +121,25 @@ function mulberry(seed: number) {
 // ---------- Ground tile ----------
 export const TILE = 512; // world units
 const TILE_PX = 1024;
-let bgTile: HTMLCanvasElement | null = null;
+const bgTiles: Record<string, HTMLCanvasElement> = {};
 
-export function getBgTile(): HTMLCanvasElement {
-  if (bgTile) return bgTile;
+export function getBgTile(themeId = 'forest'): HTMLCanvasElement {
+  const cached = bgTiles[themeId];
+  if (cached) return cached;
+  const bmp = art('ground_' + themeId);
+  if (bmp) {
+    const c = makeCanvas(TILE_PX, TILE_PX);
+    c.getContext('2d')!.drawImage(bmp, 0, 0, TILE_PX, TILE_PX);
+    bgTiles[themeId] = c;
+    return c;
+  }
+  const theme = mapDef(themeId).theme;
   const c = makeCanvas(TILE_PX, TILE_PX);
   const g = c.getContext('2d')!;
   const rnd = mulberry(1337);
   const S = TILE_PX / TILE;
   g.scale(S, S);
-  g.fillStyle = '#22392b';
+  g.fillStyle = theme.base;
   g.fillRect(0, 0, TILE, TILE);
 
   // draw with wrap-around so the tile repeats seamlessly
@@ -142,7 +154,7 @@ export function getBgTile(): HTMLCanvasElement {
   };
 
   // large soft tonal patches
-  const patchCols = ['#2c4a35', '#1b2f24', '#2f4a3a', '#243d2d', '#3a4a2c', '#1e3328'];
+  const patchCols = theme.patches;
   for (let i = 0; i < 46; i++) {
     const x = rnd() * TILE, y = rnd() * TILE, r = 40 + rnd() * 90;
     const col = patchCols[Math.floor(rnd() * patchCols.length)];
@@ -159,9 +171,9 @@ export function getBgTile(): HTMLCanvasElement {
     const x = rnd() * TILE, y = rnd() * TILE, r = 22 + rnd() * 40;
     wrap(x, y, r, (px, py) => {
       const gr = g.createRadialGradient(px, py, 0, px, py, r);
-      gr.addColorStop(0, 'rgba(92,70,48,0.55)');
-      gr.addColorStop(0.7, 'rgba(80,60,42,0.25)');
-      gr.addColorStop(1, 'rgba(80,60,42,0)');
+      gr.addColorStop(0, theme.dirt[0]);
+      gr.addColorStop(0.7, theme.dirt[1]);
+      gr.addColorStop(1, rgba(theme.dirt[1], 0));
       g.fillStyle = gr;
       g.save();
       g.translate(px, py);
@@ -171,13 +183,46 @@ export function getBgTile(): HTMLCanvasElement {
       g.restore();
     });
   }
-  // grass blades
+  // faint 2:1 iso tile seams — classic tiled-MMO ground structure
+  {
+    const TW = 128, TH = 64;
+    const seam = darken(theme.base, 0.28);
+    const lit = lighten(theme.base, 0.14);
+    for (let row = -1; row <= TILE / TH + 1; row++) {
+      for (let col = -1; col <= TILE / TW + 1; col++) {
+        const cx = col * TW + ((row % 2 + 2) % 2 ? TW / 2 : 0);
+        const cy = row * TH;
+        // occasional lighter tile
+        if (hash2(col * 3.1, row * 7.7, 11) > 0.72) {
+          g.beginPath();
+          g.moveTo(cx, cy - TH / 2);
+          g.lineTo(cx + TW / 2, cy);
+          g.lineTo(cx, cy + TH / 2);
+          g.lineTo(cx - TW / 2, cy);
+          g.closePath();
+          g.fillStyle = rgba(lit, 0.13);
+          g.fill();
+        }
+        // seams
+        g.beginPath();
+        g.moveTo(cx, cy - TH / 2);
+        g.lineTo(cx + TW / 2, cy);
+        g.moveTo(cx, cy - TH / 2);
+        g.lineTo(cx - TW / 2, cy);
+        g.strokeStyle = rgba(seam, 0.5);
+        g.lineWidth = 1.2;
+        g.stroke();
+      }
+    }
+  }
+
+  // detail blades (grass / snow streaks / ash needles / moss)
   for (let i = 0; i < 2600; i++) {
     const x = rnd() * TILE, y = rnd() * TILE;
     const l = 3 + rnd() * 5;
     const lean = (rnd() - 0.5) * 3;
     const tone = rnd();
-    const col = tone < 0.4 ? '#3f6b48' : tone < 0.75 ? '#2f5a3c' : '#56804f';
+    const col = tone < 0.4 ? theme.blades[0] : tone < 0.75 ? theme.blades[1] : theme.blades[2];
     wrap(x, y, 8, (px, py) => {
       g.strokeStyle = rgba(col, 0.55 + rnd() * 0.3);
       g.lineWidth = 0.9;
@@ -191,7 +236,7 @@ export function getBgTile(): HTMLCanvasElement {
   for (let i = 0; i < 160; i++) {
     const x = rnd() * TILE, y = rnd() * TILE;
     wrap(x, y, 10, (px, py) => {
-      g.strokeStyle = 'rgba(20,40,28,0.7)';
+      g.strokeStyle = theme.tuft;
       g.lineWidth = 1.2;
       for (let k = -1; k <= 1; k++) {
         g.beginPath();
@@ -208,7 +253,7 @@ export function getBgTile(): HTMLCanvasElement {
       g.fillStyle = 'rgba(0,0,0,0.25)';
       ell(g, px + 0.6, py + 0.9, r * 1.2, r * 0.7);
       g.fill();
-      g.fillStyle = rnd() < 0.5 ? '#7d8a86' : '#6a7470';
+      g.fillStyle = rnd() < 0.5 ? theme.pebble[0] : theme.pebble[1];
       ell(g, px, py, r, r * 0.75);
       g.fill();
       g.fillStyle = 'rgba(255,255,255,0.25)';
@@ -216,34 +261,120 @@ export function getBgTile(): HTMLCanvasElement {
       g.fill();
     });
   }
-  // flowers
-  const flowerCols = ['#d9c7ff', '#fff2a8', '#ffb3c8', '#ffffff', '#a8d8ff'];
-  for (let i = 0; i < 66; i++) {
-    const x = rnd() * TILE, y = rnd() * TILE;
-    const col = flowerCols[Math.floor(rnd() * flowerCols.length)];
-    wrap(x, y, 6, (px, py) => {
-      g.strokeStyle = 'rgba(30,70,40,0.9)';
-      g.lineWidth = 0.8;
-      g.beginPath();
-      g.moveTo(px, py);
-      g.lineTo(px, py - 4);
-      g.stroke();
-      g.fillStyle = col;
-      for (let k = 0; k < 5; k++) {
-        const a = (k / 5) * Math.PI * 2;
-        circle(g, px + Math.cos(a) * 1.5, py - 4 + Math.sin(a) * 1.5, 1.1);
+  // decorations: flowers / snow drifts / ember cracks / glowing moss
+  const decoCols = theme.decoColors;
+  if (theme.deco === 'flowers') {
+    for (let i = 0; i < 66; i++) {
+      const x = rnd() * TILE, y = rnd() * TILE;
+      const col = decoCols[Math.floor(rnd() * decoCols.length)];
+      wrap(x, y, 6, (px, py) => {
+        g.strokeStyle = 'rgba(30,70,40,0.9)';
+        g.lineWidth = 0.8;
+        g.beginPath();
+        g.moveTo(px, py);
+        g.lineTo(px, py - 4);
+        g.stroke();
+        g.fillStyle = col;
+        for (let k = 0; k < 5; k++) {
+          const a = (k / 5) * Math.PI * 2;
+          circle(g, px + Math.cos(a) * 1.5, py - 4 + Math.sin(a) * 1.5, 1.1);
+          g.fill();
+        }
+        g.fillStyle = '#f2c14e';
+        circle(g, px, py - 4, 0.9);
         g.fill();
-      }
-      g.fillStyle = '#f2c14e';
-      circle(g, px, py - 4, 0.9);
-      g.fill();
-    });
+      });
+    }
+  } else if (theme.deco === 'snow') {
+    for (let i = 0; i < 170; i++) {
+      const x = rnd() * TILE, y = rnd() * TILE, r = 8 + rnd() * 22;
+      wrap(x, y, r + 4, (px, py) => {
+        const gr = g.createRadialGradient(px, py, 0, px, py, r);
+        gr.addColorStop(0, `rgba(232,244,255,${0.14 + rnd() * 0.12})`);
+        gr.addColorStop(1, 'rgba(232,244,255,0)');
+        g.fillStyle = gr;
+        g.fillRect(px - r, py - r, r * 2, r * 2);
+      });
+    }
+    for (let i = 0; i < 240; i++) {
+      const x = rnd() * TILE, y = rnd() * TILE;
+      wrap(x, y, 3, (px, py) => {
+        g.fillStyle = `rgba(255,255,255,${0.35 + rnd() * 0.4})`;
+        circle(g, px, py, 0.6 + rnd() * 1.1);
+        g.fill();
+      });
+    }
+  } else if (theme.deco === 'cracks') {
+    for (let i = 0; i < 34; i++) {
+      const x = rnd() * TILE, y = rnd() * TILE;
+      const col = decoCols[Math.floor(rnd() * decoCols.length)];
+      wrap(x, y, 40, (px, py) => {
+        g.strokeStyle = rgba(col, 0.4 + rnd() * 0.3);
+        g.lineWidth = 0.8 + rnd() * 1.1;
+        g.beginPath();
+        let cx2 = px, cy2 = py;
+        g.moveTo(cx2, cy2);
+        const segs = 3 + Math.floor(rnd() * 4);
+        for (let k = 0; k < segs; k++) {
+          cx2 += (rnd() - 0.5) * 22;
+          cy2 += (rnd() - 0.5) * 22;
+          g.lineTo(cx2, cy2);
+        }
+        g.stroke();
+      });
+    }
+    for (let i = 0; i < 120; i++) {
+      const x = rnd() * TILE, y = rnd() * TILE;
+      wrap(x, y, 4, (px, py) => {
+        const gr = g.createRadialGradient(px, py, 0, px, py, 3.2);
+        gr.addColorStop(0, `rgba(255,140,50,${0.25 + rnd() * 0.3})`);
+        gr.addColorStop(1, 'rgba(255,140,50,0)');
+        g.fillStyle = gr;
+        g.fillRect(px - 3.2, py - 3.2, 6.4, 6.4);
+      });
+    }
+  } else {
+    // moss / glowing shrooms for the crypt
+    for (let i = 0; i < 140; i++) {
+      const x = rnd() * TILE, y = rnd() * TILE;
+      wrap(x, y, 12, (px, py) => {
+        g.strokeStyle = `rgba(60,220,120,${0.12 + rnd() * 0.14})`;
+        g.lineWidth = 1.1;
+        for (let k = -2; k <= 2; k++) {
+          g.beginPath();
+          g.moveTo(px + k * 2.4, py);
+          g.quadraticCurveTo(px + k * 3, py - 5, px + k * 4, py - 7 - rnd() * 4);
+          g.stroke();
+        }
+      });
+    }
+    for (let i = 0; i < 44; i++) {
+      const x = rnd() * TILE, y = rnd() * TILE;
+      const col = decoCols[Math.floor(rnd() * decoCols.length)];
+      wrap(x, y, 8, (px, py) => {
+        const gr = g.createRadialGradient(px, py, 0, px, py, 7);
+        gr.addColorStop(0, rgba(col, 0.3));
+        gr.addColorStop(1, rgba(col, 0));
+        g.fillStyle = gr;
+        g.fillRect(px - 7, py - 7, 14, 14);
+        g.fillStyle = rgba(col, 0.75);
+        ell(g, px, py, 1.6, 1.2);
+        g.fill();
+      });
+    }
   }
-  bgTile = c;
+  // optional dusting overlay (snow on ground etc.)
+  if (theme.tint) {
+    g.fillStyle = theme.tint;
+    g.fillRect(0, 0, TILE, TILE);
+  }
+  bgTiles[themeId] = c;
   return c;
 }
 
 // ---------- Props ----------
+import { art, onArt } from './art-assets';
+
 export interface PropSprite {
   canvas: HTMLCanvasElement;
   w: number;
@@ -502,6 +633,90 @@ export function buildProps() {
   props.crystal.glowColor = '#9a6cff';
   props.crystal.glowY = -22;
   props.crystal.glowR = 90;
+  patchPropArt();
+}
+
+// ---------- Themed prop variants ----------
+const propTintCache: Record<string, HTMLCanvasElement> = {};
+const KEEP_UNTINTED = new Set(['brazier', 'crystal', 'mush']);
+
+// ---- bitmap props from the art pack
+const PROP_ART: Record<string, [string, number, number]> = {
+  pine: ['prop_pine', 96, 128],
+  pine2: ['prop_pine', 72, 96],
+  tomb: ['prop_tomb', 56, 66],
+  tomb2: ['prop_tomb', 44, 52],
+  bush: ['prop_bush', 64, 58],
+  crystal: ['prop_crystal', 68, 70],
+};
+const propPatched = new Map<string, HTMLImageElement>();
+
+function patchPropArt() {
+  for (const id of Object.keys(PROP_ART)) {
+    const img = art(PROP_ART[id][0]);
+    if (!img || !props[id] || propPatched.get(id) === img) continue;
+    const w = PROP_ART[id][1], h = PROP_ART[id][2];
+    const Q = 2;
+    const c = makeCanvas(w * Q, h * Q);
+    const g = c.getContext('2d')!;
+    const scale = Math.min((w * Q) / img.width, (h * Q) / img.height);
+    const dw = img.width * scale, dh = img.height * scale;
+    g.drawImage(img, (w * Q - dw) / 2, h * Q - dh, dw, dh);
+    const base = props[id];
+    props[id] = {
+      canvas: c, w, h, ax: w / 2, ay: h - 6,
+      glowColor: base.glowColor, glowY: base.glowY, glowR: base.glowR,
+    };
+    propPatched.set(id, img);
+    for (const k of Object.keys(propTintCache)) {
+      if (k.endsWith(':' + id)) delete propTintCache[k];
+    }
+  }
+}
+
+onArt((name) => {
+  if (name.startsWith('ground_')) delete bgTiles[name.slice(7)];
+  if (name.startsWith('loot_') || name.startsWith('gicon_') || name.startsWith('frame_')) lootCache.clear();
+  if (name.startsWith('prop_')) patchPropArt();
+});
+
+/** Returns the prop sprite, tinted/snow-capped to match the given map theme. */
+export function getProp(id: string, themeId = 'forest'): PropSprite {
+  const base = props[id];
+  if (themeId === 'forest' || !base || KEEP_UNTINTED.has(id)) return base;
+  const key = themeId + ':' + id;
+  let canvas = propTintCache[key];
+  if (!canvas) {
+    canvas = makeCanvas(base.canvas.width, base.canvas.height);
+    const g = canvas.getContext('2d')!;
+    g.drawImage(base.canvas, 0, 0);
+    g.globalCompositeOperation = 'source-atop';
+    if (themeId === 'tundra') {
+      g.fillStyle = 'rgba(150,195,245,0.22)';
+      g.fillRect(0, 0, canvas.width, canvas.height);
+      const gr = g.createLinearGradient(0, 0, 0, canvas.height);
+      gr.addColorStop(0, 'rgba(255,255,255,0.55)');
+      gr.addColorStop(0.45, 'rgba(240,250,255,0.12)');
+      gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, canvas.width, canvas.height);
+    } else if (themeId === 'ashlands') {
+      g.fillStyle = 'rgba(70,28,10,0.38)';
+      g.fillRect(0, 0, canvas.width, canvas.height);
+      const gr = g.createLinearGradient(0, canvas.height, 0, 0);
+      gr.addColorStop(0, 'rgba(255,110,30,0.18)');
+      gr.addColorStop(1, 'rgba(255,110,30,0)');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, canvas.width, canvas.height);
+    } else {
+      // crypt: cold purple shadow
+      g.fillStyle = 'rgba(46,28,88,0.42)';
+      g.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    g.globalCompositeOperation = 'source-over';
+    propTintCache[key] = canvas;
+  }
+  return { ...base, canvas };
 }
 
 // ---------- Pickups ----------
@@ -692,6 +907,31 @@ export function getLootSprite(slot: string, rarity: number, color: string): Pick
   const hit = lootCache.get(key);
   if (hit) return hit;
   const spr = pickupCanvas(34, (g) => {
+    const frame = art('frame_' + Math.min(rarity, 3));
+    const icon = art('gicon_' + slot + '_' + rarity) || art('gicon_' + slot + '_0') || art('loot_' + slot);
+    if (frame) {
+      // rarity frame (unique reuses the legendary gold frame + a warm glow)
+      if (rarity >= 4) {
+        g.save();
+        g.shadowColor = '#ffd34d';
+        g.shadowBlur = 10;
+      }
+      g.drawImage(frame, -14, -14, 28, 28);
+      if (rarity >= 4) g.restore();
+      g.save();
+      g.scale(0.86, 0.86);
+      if (icon) g.drawImage(icon, -13, -13, 26, 26);
+      else lootGlyph(g, slot, color);
+      g.restore();
+      if (rarity >= 4) {
+        g.strokeStyle = 'rgba(255, 211, 77, 0.9)';
+        g.lineWidth = 1.2;
+        rr(g, -11, -11, 22, 22, 5);
+        g.stroke();
+      }
+      return;
+    }
+    // procedural fallback (art not yet loaded)
     rr(g, -14, -14, 28, 28, 7);
     shape(g, lg(g, 0, -14, 0, 14, mix('#2e2358', color, 0.3), '#110a24'), 2.2, color);
     g.strokeStyle = rgba(color, 0.45);
@@ -700,7 +940,8 @@ export function getLootSprite(slot: string, rarity: number, color: string): Pick
     g.stroke();
     g.save();
     g.scale(0.92, 0.92);
-    lootGlyph(g, slot, color);
+    if (icon) g.drawImage(icon, -13, -13, 26, 26);
+    else lootGlyph(g, slot, color);
     g.restore();
   });
   lootCache.set(key, spr);

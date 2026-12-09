@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import {
   Anvil, ArrowBigUp, Axe, Bird, Bomb, Book, BookOpen, Church, CircleDot, Clover, Cloud, CloudLightning, CloudRain, Coins, Copy, Cross,
   Crosshair, Crown, Disc3, Dices, Droplets, Eye, Feather, Flag, Flame, FlaskConical, Footprints, Gavel, Gem, Ghost, HandMetal, Hammer,
@@ -17,15 +17,26 @@ const MAP: Record<string, LucideIcon> = {
   fist: HandMetal, phoenix: Sunrise, anvil: Anvil,
 };
 
+// v2 skill-icon pack (public/assets/skills). Keys are icon names.
+const SKILL_IMG: Record<string, string> = {
+  sword: 'skill_01', chakram: 'skill_02', tornado: 'skill_03', knife: 'skill_04', swords: 'skill_05',
+  spear: 'skill_06', arrow: 'skill_07', crosshair: 'skill_08', cloudrain: 'skill_09', snowflake: 'skill_10',
+  waves: 'skill_11', sun: 'skill_12', flame: 'skill_13', meteor: 'skill_14', cross: 'skill_15',
+  phoenix: 'skill_16', sparkles: 'skill_17', zap: 'skill_18', cloudzap: 'skill_19', cloud: 'skill_20',
+  ghost: 'skill_21', bird: 'skill_22', paw: 'skill_23', bomb: 'skill_24', orbit: 'skill_25',
+};
+
 export function GameIcon({ name, size = 22, className, style }: { name: string; size?: number; className?: string; style?: CSSProperties }) {
   const I = MAP[name] || Sparkles;
   return <I size={size} className={className} style={style} strokeWidth={2.2} />;
 }
 
 export function IconTile({ name, color, size = 48, level, max }: { name: string; color: string; size?: number; level?: number; max?: number }) {
+  const [imgFail, setImgFail] = useState(false);
+  const img = imgFail ? null : SKILL_IMG[name];
   return (
     <div
-      className="relative flex shrink-0 items-center justify-center rounded-xl"
+      className="relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl"
       style={{
         width: size,
         height: size,
@@ -35,7 +46,17 @@ export function IconTile({ name, color, size = 48, level, max }: { name: string;
         color: '#fff',
       }}
     >
-      <GameIcon name={name} size={Math.round(size * 0.5)} style={{ color, filter: `drop-shadow(0 0 4px ${color})` }} />
+      {img ? (
+        <img
+          src={`assets/skills/${img}.png`}
+          alt=""
+          draggable={false}
+          className="h-full w-full object-cover"
+          onError={() => setImgFail(true)}
+        />
+      ) : (
+        <GameIcon name={name} size={Math.round(size * 0.5)} style={{ color, filter: `drop-shadow(0 0 4px ${color})` }} />
+      )}
       {level !== undefined && (
         <span
           className="absolute -bottom-1.5 -right-1.5 rounded-md px-1 text-[10px] font-bold leading-4"

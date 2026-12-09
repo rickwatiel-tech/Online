@@ -2,6 +2,7 @@
 // Origin = feet, facing +x (caller flips with scale(face,1)).
 import { FormDef, Palette } from './data';
 import { Ctx, OUT, circle, darken, drawGlow, ell, lg, lighten, rg, rgba, rr, shape } from './art';
+import { art } from './art-assets';
 
 export interface CharOpts {
   moving: boolean;
@@ -706,7 +707,34 @@ function aura(g: Ctx, f: FormDef, t: number) {
   g.restore();
 }
 
+// Bitmap hero sprite (art pack), anchored at the feet like the procedural figure.
+function drawHeroBitmap(g: Ctx, img: HTMLImageElement, form: FormDef, t: number, o: CharOpts) {
+  const moving = o.moving;
+  const walk = t * 14;
+  const bob = moving ? Math.abs(Math.sin(walk)) * 2.2 : Math.sin(t * 2.6) * 0.9 + 0.9;
+  const cast = o.cast || 0;
+  const H = 60;
+  const W = (img.width / img.height) * H;
+  g.save();
+  if (o.alpha !== undefined) g.globalAlpha = o.alpha;
+  if (o.scale) g.scale(o.scale, o.scale);
+  g.scale(o.face, 1);
+  if (form.tier === 1) aura(g, form, t);
+  // idle breathing + run lean — keeps motion alive between frames
+  if (moving) g.rotate(Math.sin(walk) * 0.03);
+  else g.scale(1, 1 + Math.sin(t * 2.4) * 0.016);
+  g.translate(cast * 3, -bob);
+  if (cast > 0) g.rotate(-0.05 * cast);
+  g.drawImage(img, -W / 2, -H + 2, W, H);
+  g.restore();
+}
+
 export function drawCharacter(g: Ctx, form: FormDef, t: number, o: CharOpts) {
+  const bmp = art('form_' + form.id) || art('hero_' + form.cls);
+  if (bmp) {
+    drawHeroBitmap(g, bmp, form, t, o);
+    return;
+  }
   const moving = o.moving;
   const walk = t * 14;
   const bob = moving ? Math.abs(Math.sin(walk)) * 2.4 : Math.sin(t * 2.6) * 0.9 + 0.9;

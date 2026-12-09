@@ -4,6 +4,7 @@ import { Choice, Game, HudState } from '../game/engine';
 import { render, JoyState } from '../game/render';
 import { RunResult, SaveData } from '../game/meta';
 import { PASSIVES, WEAPONS, FORMS, CLASSES } from '../game/data';
+import { mapDef } from '../game/maps';
 import { initAudio, setMuted as setAudioMuted } from '../game/audio';
 import { Bar, Btn, Panel, fmtTime } from './kit';
 import { GameIcon, IconTile } from './icons';
@@ -12,10 +13,11 @@ import { CharPreview } from './CharPreview';
 interface Props {
   save: SaveData;
   formId: string;
+  mapId: string;
   onEnd: (r: RunResult) => void;
 }
 
-export function GameView({ save, formId, onEnd }: Props) {
+export function GameView({ save, formId, mapId, onEnd }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const cvRef = useRef<HTMLCanvasElement>(null);
   const gameRef = useRef<Game | null>(null);
@@ -29,6 +31,7 @@ export function GameView({ save, formId, onEnd }: Props) {
   const [banner, setBanner] = useState<{ id: number; title: string; sub: string; color: string } | null>(null);
   const form = FORMS[formId];
   const cls = CLASSES[form.cls];
+  const map = mapDef(mapId);
 
   useEffect(() => {
     initAudio();
@@ -56,6 +59,7 @@ export function GameView({ save, formId, onEnd }: Props) {
     const game = new Game({
       save,
       formId,
+      mapId,
       onHud: (h) => alive && setHud(h),
       onLevelUp: (c) => alive && setChoices(c.slice()),
       onEnd: (r) => alive && onEndRef.current(r),
@@ -64,6 +68,7 @@ export function GameView({ save, formId, onEnd }: Props) {
     gameRef.current = game;
     if (localStorage.getItem('rs-debug')) (window as unknown as { __game?: Game }).__game = game;
     game.emitHud();
+    if (alive) setBanner({ id: ++bannerId, title: map.name, sub: map.tag, color: map.accent });
 
     const keys: Record<string, boolean> = {};
     const joy: JoyState & { vx: number; vy: number; id: number } = { active: false, ox: 0, oy: 0, x: 0, y: 0, vx: 0, vy: 0, id: -1 };
@@ -77,6 +82,7 @@ export function GameView({ save, formId, onEnd }: Props) {
       const k = e.key.toLowerCase();
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
       if (k === ' ' && !e.repeat) game.wantUlt = true;
+      if (k === 'shift' && !e.repeat) game.wantDash = true;
       if (k === 'escape' || k === 'p') {
         if (!e.repeat) togglePause();
         return;
@@ -250,6 +256,9 @@ export function GameView({ save, formId, onEnd }: Props) {
           {/* Timer */}
           <div className="absolute left-1/2 top-6 -translate-x-1/2 text-center sm:top-9">
             <div className="font-display text-2xl font-black tracking-wider text-white drop-shadow-[0_2px_8px_rgba(0,0,0,.9)] sm:text-4xl">{fmtTime(hud.time)}</div>
+            <div className="mt-0.5 inline-block rounded-full bg-black/55 px-2.5 py-0.5 text-[10px] font-bold tracking-wider" style={{ color: map.accent, border: `1px solid ${map.accent}55` }}>
+              {map.name.toUpperCase()}
+            </div>
           </div>
 
           {/* Boss bar */}
@@ -284,6 +293,21 @@ export function GameView({ save, formId, onEnd }: Props) {
 
           {/* Ultimate */}
           <div className="pointer-events-auto absolute bottom-4 right-4 flex flex-col items-center sm:bottom-6 sm:right-8">
+            {/* Dash */}
+            <button
+              onClick={() => { if (gameRef.current) gameRef.current.wantDash = true; }}
+              className="mb-2 flex h-12 w-12 items-center justify-center rounded-full border-2 transition active:scale-95"
+              style={{
+                background: hud.dashCd <= 0 ? 'linear-gradient(180deg,#8a7bff,#4a35c8)' : 'rgba(20,12,40,0.85)',
+                borderColor: hud.dashCd <= 0 ? '#c6b4ff' : 'rgba(255,255,255,0.25)',
+                boxShadow: hud.dashCd <= 0 ? '0 0 18px rgba(140,110,255,0.6)' : undefined,
+              }}
+              aria-label="Dash"
+            >
+              <span className="font-display text-[11px] font-black tracking-wider text-white">
+                {hud.dashCd <= 0 ? 'SHIFT' : `${hud.dashCd.toFixed(1)}s`}
+              </span>
+            </button>
             <button
               onClick={() => { if (gameRef.current) gameRef.current.wantUlt = true; }}
               className={`relative flex h-20 w-20 items-center justify-center rounded-full transition active:scale-95 sm:h-24 sm:w-24 ${ultReady ? 'animate-[ultpulse_1.2s_ease-in-out_infinite]' : ''}`}
@@ -364,13 +388,14 @@ export function GameView({ save, formId, onEnd }: Props) {
         <div className="absolute inset-0 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
           <Panel className="w-full max-w-sm p-6 text-center">
             <div className="font-display text-3xl font-black tracking-[0.2em] text-[#ffe27a]">PAUSED</div>
-            <div className="mt-1 text-sm text-slate-400">{form.name} — {cls.ult.name} ready in {hud ? Math.ceil(hud.ultCd) : 0}s</div>
+            <div className="mt-1 text-sm text-slate-400">{form.name} — {map.name}</div>
+            <div className="text-xs text-slate-500">{cls.ult.name} ready in {hud ? Math.ceil(hud.ultCd) : 0}s · Dash: Shift</div>
             <div className="mt-5 flex flex-col gap-3">
               <Btn onClick={resume} size="lg"><Play size={18} /> Resume</Btn>
               <Btn variant="ghost" onClick={toggleMute}>{muted ? <VolumeX size={16} /> : <Volume2 size={16} />} Sound: {muted ? 'Off' : 'On'}</Btn>
               <Btn variant="danger" onClick={() => { const g = gameRef.current; if (g) onEnd(g.result(false)); }}>End Run (keep loot)</Btn>
             </div>
-            <div className="mt-4 text-xs leading-relaxed text-slate-500">Move: WASD / Arrows / drag · Ultimate: Space · Pause: Esc</div>
+            <div className="mt-4 text-xs leading-relaxed text-slate-500">Move: WASD / Arrows / drag · Ultimate: Space · Dash: Shift · Pause: Esc</div>
           </Panel>
         </div>
       )}

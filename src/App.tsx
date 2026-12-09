@@ -3,13 +3,14 @@ import { RunResult, RunReward, SaveData, applyRun, loadSave, setActiveUser, writ
 import { accountExists, deleteAccount, getSession, setSession } from './game/auth';
 import { initAudio, setMuted } from './game/audio';
 import { GameView } from './ui/GameView';
+import { TownView } from './ui/TownView';
 import { Hall } from './ui/Hall';
 import { Armory } from './ui/Armory';
 import { AuthScreen } from './ui/Auth';
 import { AccountModal } from './ui/Account';
 import { ResultScreen, ShopScreen, TitleScreen } from './ui/Screens';
 
-type Screen = 'title' | 'hall' | 'shop' | 'armory' | 'game' | 'result';
+type Screen = 'title' | 'town' | 'hall' | 'shop' | 'armory' | 'game' | 'result';
 interface Session {
   user: string;
   save: SaveData;
@@ -34,6 +35,7 @@ export default function App() {
   sessionRef.current = session;
   const [screen, setScreen] = useState<Screen>('title');
   const [formId, setFormId] = useState(session?.save.selected ?? 'squire');
+  const [mapId, setMapId] = useState(session?.save.selectedMap ?? 'forest');
   const [runKey, setRunKey] = useState(0);
   const [outcome, setOutcome] = useState<{ result: RunResult; reward: RunReward } | null>(null);
   const [showAccount, setShowAccount] = useState(false);
@@ -82,9 +84,11 @@ export default function App() {
     setFormId(s.selected);
   };
 
-  const startRun = (id: string) => {
+  const startRun = (id: string, runMap?: string) => {
     initAudio();
     setFormId(id);
+    const mid = runMap ?? sessionRef.current?.save.selectedMap ?? 'forest';
+    setMapId(mid);
     setRunKey((k) => k + 1);
     setScreen('game');
   };
@@ -121,7 +125,7 @@ export default function App() {
         <TitleScreen
           save={save}
           user={user}
-          onQuick={() => startRun(save.selected)}
+          onTown={() => { initAudio(); setScreen('town'); }}
           onHall={() => { initAudio(); setScreen('hall'); }}
           onShop={() => { initAudio(); setScreen('shop'); }}
           onArmory={() => { initAudio(); setScreen('armory'); }}
@@ -129,16 +133,30 @@ export default function App() {
           onToggleMute={toggleMute}
         />
       )}
-      {screen === 'hall' && <Hall save={save} mutate={mutate} onPlay={startRun} onBack={() => setScreen('title')} onArmory={() => setScreen('armory')} />}
-      {screen === 'shop' && <ShopScreen save={save} mutate={mutate} onBack={() => setScreen('title')} />}
-      {screen === 'armory' && <Armory save={save} mutate={mutate} onBack={() => setScreen('title')} />}
-      {screen === 'game' && <GameView key={runKey} save={save} formId={formId} onEnd={handleEnd} />}
+      {screen === 'town' && (
+        <TownView
+          save={save}
+          mutate={mutate}
+          onEmbark={(mid) => startRun(save.selected, mid)}
+          onHall={() => setScreen('hall')}
+          onShop={() => setScreen('shop')}
+          onArmory={() => setScreen('armory')}
+          onTitle={() => setScreen('title')}
+          onAccount={() => setShowAccount(true)}
+          onToggleMute={toggleMute}
+        />
+      )}
+      {screen === 'hall' && <Hall save={save} mutate={mutate} onPlay={(id) => startRun(id)} onBack={() => setScreen('town')} onArmory={() => setScreen('armory')} />}
+      {screen === 'shop' && <ShopScreen save={save} mutate={mutate} onBack={() => setScreen('town')} />}
+      {screen === 'armory' && <Armory save={save} mutate={mutate} onBack={() => setScreen('town')} />}
+      {screen === 'game' && <GameView key={runKey} save={save} formId={formId} mapId={mapId} onEnd={handleEnd} />}
       {screen === 'result' && outcome && (
         <ResultScreen
           save={save}
           result={outcome.result}
           reward={outcome.reward}
-          onRetry={() => startRun(outcome.result.formId)}
+          onRetry={() => startRun(outcome.result.formId, outcome.result.mapId)}
+          onTown={() => setScreen('town')}
           onHall={() => setScreen('hall')}
           onTitle={() => setScreen('title')}
           onArmory={() => setScreen('armory')}

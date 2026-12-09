@@ -1,8 +1,10 @@
 // World renderer: layered canvas drawing with glow, particles and skill animations
-import { EProj, Enemy, Fx, Game, Hazard, Orb, Pickup, Proj, Zone } from './engine';
+import { EProj, Enemy, Fx, Game, Hazard, Orb, Pet, Pickup, Proj, Zone } from './engine';
+import { art } from './art-assets';
 import {
-  Ctx, TILE, buildPickups, buildProps, drawGlow, ell, getBgTile, getLootSprite, glowSprite, hash2, makeCanvas, pickupSprites, props, rgba,
+  Ctx, TILE, buildPickups, buildProps, drawGlow, ell, getBgTile, getLootSprite, getProp, glowSprite, hash2, makeCanvas, pickupSprites, rgba,
 } from './art';
+import { MapAmbient } from './maps';
 import { buildMobs, mobs } from './mobs';
 import { RARITIES } from './gear';
 import { drawCharacter } from './chars';
@@ -49,21 +51,23 @@ interface DrawItem {
 }
 
 const CELL = 210;
-const PROP_THRESH: [number, string][] = [
-  [0.2, 'pine'], [0.36, 'pine2'], [0.44, 'dead'], [0.54, 'tomb'], [0.6, 'tomb2'], [0.7, 'rock'], [0.8, 'bush'], [0.86, 'mush'], [0.9, 'bones'], [0.95, 'brazier'], [1.01, 'crystal'],
-];
-function propAt(cx: number, cy: number): { id: string; x: number; y: number } | null {
+function propAt(cx: number, cy: number, thresh: [number, string][]): { id: string; x: number; y: number } | null {
   if (hash2(cx, cy, 7) > 0.62) return null;
   const x = (cx + 0.15 + hash2(cx, cy, 1) * 0.7) * CELL;
   const y = (cy + 0.15 + hash2(cx, cy, 2) * 0.7) * CELL;
   if (x * x + y * y < 170 * 170) return null;
   const r = hash2(cx, cy, 3);
-  for (const [t, id] of PROP_THRESH) if (r < t) return { id, x, y };
+  for (const [t, id] of thresh) if (r < t) return { id, x, y };
   return null;
 }
 
-const ENEMY_FPS: Record<string, number> = { bat: 12, imp: 10, ghost: 5, slime: 4, skeleton: 5, cultist: 4, orc: 4, golem: 3, slimeking: 3, colossus: 2.5, demon: 4, reaper: 3.5 };
-const FLYERS = new Set(['bat', 'ghost', 'imp', 'demon', 'reaper']);
+const ENEMY_FPS: Record<string, number> = {
+  bat: 12, imp: 10, ghost: 5, slime: 4, skeleton: 5, cultist: 4, orc: 4, golem: 3, slimeking: 3, colossus: 2.5, demon: 4, reaper: 3.5,
+  wolf: 8, shroom: 3, spider: 8, snowbat: 12, iceslime: 4, frostwolf: 8, frostshade: 5, yeti: 4,
+  cinderhound: 8, magmagolem: 3, mummy: 4, gargoyle: 6, bonespider: 8,
+  treant: 2.5, icegiant: 2.5, frostwraith: 4, magmatitan: 2.5,
+};
+const FLYERS = new Set(['bat', 'ghost', 'imp', 'demon', 'reaper', 'snowbat', 'frostshade', 'gargoyle', 'frostwraith']);
 
 export function render(ctx: Ctx, g: Game, W: number, H: number, dpr: number, now: number, joy?: JoyState) {
   initRenderer();
@@ -75,7 +79,7 @@ export function render(ctx: Ctx, g: Game, W: number, H: number, dpr: number, now
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
-  ctx.fillStyle = '#16241c';
+  ctx.fillStyle = g.map.theme.base;
   ctx.fillRect(0, 0, W, H);
 
   const sx = (Math.random() - 0.5) * g.shake * 2;
@@ -88,7 +92,7 @@ export function render(ctx: Ctx, g: Game, W: number, H: number, dpr: number, now
   const left = g.cam.x - hw, right = g.cam.x + hw, top = g.cam.y - hh, bottom = g.cam.y + hh;
 
   // ---- ground
-  const tile = getBgTile();
+  const tile = getBgTile(g.map.id);
   for (let tx = Math.floor(left / TILE); tx <= Math.floor(right / TILE); tx++) {
     for (let ty = Math.floor(top / TILE); ty <= Math.floor(bottom / TILE); ty++) {
       ctx.drawImage(tile, tx * TILE, ty * TILE, TILE + 1, TILE + 1);
@@ -108,7 +112,7 @@ export function render(ctx: Ctx, g: Game, W: number, H: number, dpr: number, now
   const lights: { x: number; y: number; c: string; r: number; a: number }[] = [];
   for (let cx = Math.floor((left - 60) / CELL); cx <= Math.floor((right + 60) / CELL); cx++) {
     for (let cy = Math.floor((top - 20) / CELL); cy <= Math.floor((bottom + 140) / CELL); cy++) {
-      const pr = propAt(cx, cy);
+      const pr = propAt(cx, cy, g.map.props);
       if (pr) items.push({ y: pr.y, k: 0, o: pr.id, x: pr.x });
     }
   }
@@ -144,10 +148,12 @@ export function render(ctx: Ctx, g: Game, W: number, H: number, dpr: number, now
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
 
+  for (const pet of g.pets) drawPet(ctx, g, pet, now);
+
   for (const it of items) {
     if (it.k === 0) {
       const id = it.o as string;
-      const s = props[id];
+      const s = getProp(id, g.map.id);
       ctx.drawImage(s.canvas, it.x - s.ax, it.y - s.ay, s.w, s.h);
       if (s.glowColor) lights.push({ x: it.x, y: it.y + (s.glowY ?? -20), c: s.glowColor, r: s.glowR ?? 80, a: 0.35 });
     } else if (it.k === 1) drawEnemy(ctx, it.o as Enemy, now);
@@ -202,13 +208,14 @@ export function render(ctx: Ctx, g: Game, W: number, H: number, dpr: number, now
 
   // ---- screen-space post
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawAmbient(ctx, W, H, now, g.map.ambient);
   ctx.globalCompositeOperation = 'multiply';
-  ctx.fillStyle = '#c9c8ee';
+  ctx.fillStyle = g.map.tint;
   ctx.fillRect(0, 0, W, H);
   ctx.globalCompositeOperation = 'source-over';
   const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.32, W / 2, H / 2, Math.hypot(W, H) * 0.62);
-  vg.addColorStop(0, 'rgba(6,3,16,0)');
-  vg.addColorStop(1, 'rgba(6,3,16,0.72)');
+  vg.addColorStop(0, `rgba(${g.map.fog},0)`);
+  vg.addColorStop(1, `rgba(${g.map.fog},0.72)`);
   ctx.fillStyle = vg;
   ctx.fillRect(0, 0, W, H);
   const lowHp = P.hp / P.maxHp < 0.3 ? (0.3 - P.hp / P.maxHp) / 0.3 : 0;
@@ -249,6 +256,63 @@ function inView(x: number, y: number, m: number, l: number, r: number, t: number
   return x > l - m && x < r + m && y > t - m && y < b + m;
 }
 
+// screen-space weather/motes per map theme
+function drawAmbient(ctx: Ctx, W: number, H: number, now: number, a: MapAmbient) {
+  const n = a.kind === 'snow' ? 90 : a.kind === 'embers' ? 46 : a.kind === 'spores' ? 40 : 30;
+  ctx.save();
+  for (let i = 0; i < n; i++) {
+    const h1 = hash2(i, 7, 3), h2 = hash2(i, 8, 3), h3 = hash2(i, 9, 3);
+    if (a.kind === 'snow') {
+      const x = (((h1 * W + Math.sin(now * 0.7 + i * 2.3) * 26 + now * (14 + h3 * 26)) % W) + W) % W;
+      const y = (((h2 * H + now * (26 + h3 * 46)) % H) + H) % H;
+      const r = 1 + h3 * 2.2;
+      ctx.globalAlpha = 0.3 + h3 * 0.5;
+      ctx.fillStyle = i % 4 === 0 ? a.c2 : a.c1;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (a.kind === 'embers') {
+      const x = (((h1 * W + Math.sin(now * 1.1 + i * 1.7) * 22) % W) + W) % W;
+      const y = (((h2 * H - now * (22 + h3 * 42)) % H) + H) % H;
+      const tw = 0.35 + 0.5 * Math.abs(Math.sin(now * 2.4 + i * 2.9));
+      ctx.globalAlpha = tw * 0.75;
+      ctx.globalCompositeOperation = 'lighter';
+      const gr = ctx.createRadialGradient(x, y, 0, x, y, 5 + h3 * 7);
+      gr.addColorStop(0, i % 3 === 0 ? a.c1 : a.c2);
+      gr.addColorStop(1, 'rgba(255,120,30,0)');
+      ctx.fillStyle = gr;
+      ctx.fillRect(x - 12, y - 12, 24, 24);
+      ctx.globalCompositeOperation = 'source-over';
+    } else if (a.kind === 'spores') {
+      const x = ((h1 * W + Math.sin(now * 0.5 + i * 2.1) * 40 + now * 6) % W + W) % W;
+      const y = ((h2 * H + Math.cos(now * 0.4 + i * 1.3) * 34 - now * 5) % H + H) % H;
+      const tw = 0.25 + 0.4 * Math.abs(Math.sin(now * 1.3 + i * 3.7));
+      ctx.globalAlpha = tw;
+      ctx.globalCompositeOperation = 'lighter';
+      const gr = ctx.createRadialGradient(x, y, 0, x, y, 6 + h3 * 8);
+      gr.addColorStop(0, i % 2 === 0 ? a.c1 : a.c2);
+      gr.addColorStop(1, 'rgba(120,80,255,0)');
+      ctx.fillStyle = gr;
+      ctx.fillRect(x - 14, y - 14, 28, 28);
+      ctx.globalCompositeOperation = 'source-over';
+    } else {
+      // fireflies
+      const x = ((h1 * W + Math.sin(now * 0.6 + i * 2.2) * 50 + now * (4 + h3 * 8)) % W + W) % W;
+      const y = ((h2 * H + Math.cos(now * 0.5 + i * 1.9) * 40 - now * (3 + h3 * 5)) % H + H) % H;
+      const tw = Math.max(0, Math.sin(now * 1.6 + i * 2.6)) * 0.7 + 0.12;
+      ctx.globalAlpha = tw;
+      ctx.globalCompositeOperation = 'lighter';
+      const gr = ctx.createRadialGradient(x, y, 0, x, y, 6 + h3 * 5);
+      gr.addColorStop(0, i % 3 === 0 ? a.c1 : a.c2);
+      gr.addColorStop(1, 'rgba(180,255,140,0)');
+      ctx.fillStyle = gr;
+      ctx.fillRect(x - 12, y - 12, 24, 24);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+  }
+  ctx.restore();
+}
+
 // ------------------------------------------------------------------ entities
 function drawEnemy(ctx: Ctx, e: Enemy, now: number) {
   const m = mobs[e.type];
@@ -286,6 +350,38 @@ function drawEnemy(ctx: Ctx, e: Enemy, now: number) {
   }
 }
 
+function drawPet(ctx: Ctx, g: Game, pet: Pet, now: number) {
+  const img = art('pet_' + pet.type);
+  const bob = Math.sin(pet.hop) * 1.8;
+  const y = pet.y + bob;
+  ctx.fillStyle = 'rgba(20, 16, 48, 0.28)';
+  ell(ctx, pet.x, pet.y + 2, 16, 5.5);
+  ctx.fill();
+  if (g.petFrenzy > 0) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    drawGlow(ctx, g.form.palette.glow, pet.x, pet.y - 12, 27 + Math.sin(now * 10) * 4, 0.5);
+    ctx.restore();
+  }
+  if (img) {
+    const h = 48, w = (img.width / img.height) * h;
+    ctx.save();
+    ctx.translate(pet.x, y);
+    if (Math.cos(pet.ang) < 0) ctx.scale(-1, 1);
+    ctx.drawImage(img, -w / 2, -h, w, h);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = g.form.palette.accent;
+    ell(ctx, pet.x, y - 12, 11, 9);
+    ctx.fill();
+    ctx.fillStyle = '#1a1233';
+    ell(ctx, pet.x - 3, y - 14, 1.6, 2);
+    ctx.fill();
+    ell(ctx, pet.x + 3, y - 14, 1.6, 2);
+    ctx.fill();
+  }
+}
+
 function drawPlayer(ctx: Ctx, g: Game, now: number) {
   const P = g.player;
   if (P.hidden) {
@@ -299,7 +395,7 @@ function drawPlayer(ctx: Ctx, g: Game, now: number) {
   ctx.save();
   ctx.translate(P.x, P.y + 12);
   if (g.state === 'ending' && !g.won) ctx.globalAlpha = 0.5;
-  drawCharacter(ctx, g.form, P.walkT, { moving: P.moving, face: P.face, cast: P.cast, alpha: flick, scale: 1.12 });
+  drawCharacter(ctx, g.form, P.walkT, { moving: P.moving, face: P.faceSm ?? P.face, cast: P.cast, alpha: flick, scale: 1.12 });
   ctx.restore();
   if (P.invuln > 0) {
     ctx.save();
@@ -351,6 +447,10 @@ function drawPickup(ctx: Ctx, p: Pickup, now: number) {
       ctx.fillRect(p.x - 1.2, y - 110, 2.4, 110);
     }
     drawGlow(ctx, col, p.x, y, 26 + it.rarity * 7, 0.6 + Math.sin(now * 4) * 0.1);
+    if (it.rarity >= 4) {
+      // Uniques radiate glowing gold
+      drawGlow(ctx, '#fff6d8', p.x, y, 38 + Math.sin(now * 6) * 8, 0.32 + Math.sin(now * 6) * 0.08);
+    }
     if (it.rarity >= 3) {
       for (let i = 0; i < 4; i++) {
         const a = now * 1.8 + i * 1.57;
@@ -412,10 +512,42 @@ function drawHazard(ctx: Ctx, h: Hazard, now: number) {
 }
 
 // ------------------------------------------------------------------ projectiles
+// v2 skill-sheet clips used as projectile art (play once, hold last frame)
+const PROJ_FX: Record<string, [string, number, number]> = {
+  // style: [clip, frames, height in px at size 1]
+  arrow: ['r3', 5, 22], dagger: ['r5', 5, 18], fireball: ['r15', 5, 30], shuriken: ['r4', 6, 24],
+};
+
 function drawProj(ctx: Ctx, p: Proj, now: number) {
   ctx.save();
   ctx.translate(p.x, p.y);
   const s = p.size;
+  // motion trail — smooths fast projectiles into streaks
+  const sp = Math.hypot(p.vx, p.vy);
+  if (sp > 140) {
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 1; i <= 3; i++) {
+      drawGlow(ctx, p.c2, -p.vx * 0.009 * i, -p.vy * 0.009 * i, (11 - i * 2.4) * s, 0.16 / i);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  const fx = PROJ_FX[p.style];
+  if (fx) {
+    const [clip, n, h0] = fx;
+    const age = p.maxLife - p.life;
+    const frame = Math.min(n - 1, Math.floor(age / 0.055));
+    const img = art('fx_' + clip + '_' + frame);
+    if (img) {
+      ctx.rotate(p.rot);
+      ctx.globalCompositeOperation = 'lighter';
+      drawGlow(ctx, p.c2, 0, 0, 16 * s, 0.5);
+      ctx.globalCompositeOperation = 'source-over';
+      const h = h0 * s, w = (img.width / img.height) * h;
+      ctx.drawImage(img, -w / 2, -h / 2, w, h);
+      ctx.restore();
+      return;
+    }
+  }
   switch (p.style) {
     case 'fireball': {
       ctx.globalCompositeOperation = 'lighter';
@@ -442,7 +574,7 @@ function drawProj(ctx: Ctx, p: Proj, now: number) {
       break;
     }
     case 'shuriken': {
-      ctx.rotate(p.rot);
+      ctx.rotate(p.rot + now * 18);
       ctx.globalCompositeOperation = 'lighter';
       drawGlow(ctx, p.c2, 0, 0, 22 * s, 0.7);
       ctx.globalCompositeOperation = 'source-over';
@@ -986,6 +1118,38 @@ function drawFx(ctx: Ctx, f: Fx, g: Game, now: number) {
   const p = clamp01(f.t / f.dur);
   ctx.save();
   switch (f.kind) {
+    case 'anim': {
+      // sprite-sheet animation from the v2 skill pack
+      const clip = f.d.clip as string;
+      const cnt = (f.d.frames as number) || 1;
+      const start = (f.d.start as number) || 0;
+      const fi = Math.min(cnt - 1, Math.floor(p * cnt));
+      const img = art('fx_' + clip + '_' + (start + fi));
+      if (img) {
+        ctx.translate(f.x, f.y);
+        if (f.ang) ctx.rotate(f.ang);
+        const scale = (f.size || 64) / 64;
+        const w = img.width * scale, h = img.height * scale;
+        ctx.globalAlpha = clamp01(Math.min(p * 6, (1 - p) * 2.4)) * ((f.d.alpha as number) || 1);
+        if (f.d.add) ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(img, -w / 2, -h / 2, w, h);
+      }
+      break;
+    }
+    case 'ringimg': {
+      // a single ring frame that expands and fades
+      const img = art('fx_' + (f.d.clip as string) + '_' + ((f.d.frame as number) || 0));
+      if (img) {
+        ctx.translate(f.x, f.y);
+        const e = 0.5 + 0.8 * easeOut(p);
+        const scale = ((f.size || 64) / 64) * e;
+        const w = img.width * scale, h = img.height * scale;
+        ctx.globalAlpha = (1 - p) * 0.95;
+        if (f.d.add) ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(img, -w / 2, -h / 2, w, h);
+      }
+      break;
+    }
     case 'slash': {
       ctx.translate(f.x, f.y);
       const lvl = (f.d.lvl as number) || 1;

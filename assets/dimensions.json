@@ -1,0 +1,82 @@
+{
+ "ashlands.png": [
+  1024,
+  1024
+ ],
+ "ashlands_open.png": [
+  1536,
+  1024
+ ],
+ "bosses.png": [
+  345,
+  306
+ ],
+ "characters.png": [
+  506,
+  306
+ ],
+ "crypt.png": [
+  1024,
+  1024
+ ],
+ "crypt_open.png": [
+  1536,
+  1024
+ ],
+ "effects.png": [
+  488,
+  153
+ ],
+ "equipment.png": [
+  461,
+  153
+ ],
+ "evolutions.png": [
+  256,
+  306
+ ],
+ "forest.png": [
+  1024,
+  1024
+ ],
+ "forest_open.png": [
+  1536,
+  1024
+ ],
+ "image-1.png": [
+  1290,
+  2193
+ ],
+ "image-2.png": [
+  977,
+  386
+ ],
+ "interface.png": [
+  569,
+  247
+ ],
+ "monsters.png": [
+  412,
+  306
+ ],
+ "props.png": [
+  295,
+  382
+ ],
+ "roguelike_overview.png": [
+  1536,
+  1024
+ ],
+ "starter_sprite_sheet.png": [
+  1536,
+  1024
+ ],
+ "tundra.png": [
+  1024,
+  1024
+ ],
+ "tundra_open.png": [
+  1536,
+  1024
+ ]
+}

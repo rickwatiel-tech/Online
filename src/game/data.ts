@@ -50,8 +50,8 @@ export const DEFAULT_STATS: BaseStats = {
   ultCd: 1,
 };
 
-export type BaseClassId = 'squire' | 'mage' | 'thief' | 'archer' | 'priest';
-export const CLASS_ORDER: BaseClassId[] = ['squire', 'mage', 'thief', 'archer', 'priest'];
+export type BaseClassId = 'squire' | 'mage' | 'thief' | 'archer' | 'priest' | 'summoner';
+export const CLASS_ORDER: BaseClassId[] = ['squire', 'mage', 'thief', 'archer', 'priest', 'summoner'];
 
 export type Adorn =
   | 'none'
@@ -118,7 +118,7 @@ export const CLASSES: Record<BaseClassId, ClassDef> = {
   squire: {
     id: 'squire',
     name: 'Squire',
-    role: 'Frontline Fighter',
+    role: 'Frontline Warrior',
     desc: 'A sturdy young knight-in-training. Swings a blade in wide arcs and shrugs off blows with a shield.',
     base: { maxHp: 140, speed: 134, armor: 2, regen: 0.3 },
     start: 'slash',
@@ -129,7 +129,7 @@ export const CLASSES: Record<BaseClassId, ClassDef> = {
   mage: {
     id: 'mage',
     name: 'Mage',
-    role: 'Elemental Caster',
+    role: 'Elemental Master',
     desc: 'A fragile apprentice wielding raw elemental magic. Devastating area damage at a distance.',
     base: { maxHp: 90, speed: 136, might: 1.12, area: 1.08, cooldown: 0.96 },
     start: 'fireball',
@@ -140,7 +140,7 @@ export const CLASSES: Record<BaseClassId, ClassDef> = {
   thief: {
     id: 'thief',
     name: 'Thief',
-    role: 'Agile Skirmisher',
+    role: 'Agile Assassin',
     desc: 'Fast, sneaky and deadly. Throws blades in volleys and strikes lucky critical hits.',
     base: { maxHp: 100, speed: 164, luck: 0.14, cooldown: 0.96 },
     start: 'dagger',
@@ -151,7 +151,7 @@ export const CLASSES: Record<BaseClassId, ClassDef> = {
   archer: {
     id: 'archer',
     name: 'Archer',
-    role: 'Ranged Hunter',
+    role: 'Precision Ranger',
     desc: 'A keen-eyed marksman. Fast projectiles pierce through enemy lines from afar.',
     base: { maxHp: 105, speed: 150, projSpeed: 1.15, luck: 0.08 },
     start: 'arrow',
@@ -162,13 +162,24 @@ export const CLASSES: Record<BaseClassId, ClassDef> = {
   priest: {
     id: 'priest',
     name: 'Priest',
-    role: 'Holy Support',
+    role: 'Divine Healer',
     desc: 'A devout healer who smites the unholy with pillars of light and mends her own wounds.',
     base: { maxHp: 115, speed: 138, regen: 0.9, growth: 1.1, magnet: 85 },
     start: 'smite',
     pool: ['smite', 'aura', 'tome', 'lightwave', 'halo'],
     ult: { id: 'judgement', name: 'Divine Judgement', desc: 'Heal half your life and rain holy pillars upon the damned.', cd: 50 },
     branches: ['bishop', 'inquisitor'],
+  },
+  summoner: {
+    id: 'summoner',
+    name: 'Summoner',
+    role: 'Spirit Conjurer',
+    desc: 'A mystic who bonds with beasts. Her familiars fight for her while she channels arcane support from the rear.',
+    base: { maxHp: 104, speed: 132, might: 1.05, area: 1.06, cooldown: 0.98 },
+    start: 'summon',
+    pool: ['summon', 'fireball', 'frost', 'rain', 'banner'],
+    ult: { id: 'stampede', name: 'Beast Stampede', desc: 'Your beasts surge into a frenzied stampede — twice as fast and twice as fierce for a short time.', cd: 44 },
+    branches: ['beastcaller', 'spirittamer'],
   },
 };
 
@@ -294,6 +305,30 @@ export const FORMS: Record<string, FormDef> = {
     adorn: 'wings_dark', mul: { might: 1.22, speed: 1.04 }, add: { luck: 0.06 },
     start: ['smite', 'cross'], pool: ['smite', 'aura', 'tome', 'cross'],
   }),
+
+  summoner: F({
+    id: 'summoner', cls: 'summoner', tier: 0, name: 'Summoner', title: 'Keeper of Beasts',
+    desc: 'A whisper in the wilds answers her call.',
+    perk: { id: 'none', name: 'Wild Bond', desc: 'No special perk — reborn forms unlock powerful perks.' },
+    palette: { main: '#8a63d2', sub: '#3b2a66', accent: '#c9a6ff', glow: '#7fe0ff', skin: '#f3cfa6' },
+    adorn: 'none', mul: {}, add: {}, start: ['summon'], pool: ['summon', 'fireball', 'frost'],
+  }),
+  beastcaller: F({
+    id: 'beastcaller', cls: 'summoner', tier: 1, name: 'Beastmaster', title: 'Alpha of the Wild',
+    desc: 'Reborn as one of the pack. Her beasts strike harder and the bond breeds more of them.',
+    perk: { id: 'twinquiver', name: 'Wild Pack', desc: '+1 projectile on every weapon — your beasts attack in greater numbers.' },
+    palette: { main: '#e8d9b8', sub: '#8a6a3a', accent: '#ffd98a', glow: '#ffe9a0', skin: '#f3cfa6' },
+    adorn: 'wings_gold', mul: { might: 1.18, maxHp: 1.12 }, add: { armor: 1 },
+    start: ['summon', 'arrow'], pool: ['summon', 'fireball', 'frost', 'arrow'],
+  }),
+  spirittamer: F({
+    id: 'spirittamer', cls: 'summoner', tier: 1, name: 'Spiritcaller', title: 'Veil Sovereign',
+    desc: 'Reborn between worlds. Fallen foes burst into vengeful spirits that scour the battlefield.',
+    perk: { id: 'purge', name: 'Spirit Rupture', desc: '15% of slain enemies detonate in spectral fire, harming those nearby.' },
+    palette: { main: '#6b2fb3', sub: '#2a1145', accent: '#c77dff', glow: '#b388ff', skin: '#f3cfa6' },
+    adorn: 'flames', mul: { might: 1.22, area: 1.14 }, add: {},
+    start: ['summon', 'frost'], pool: ['summon', 'fireball', 'frost', 'rain'],
+  }),
 };
 
 // every form can learn its class's whole weapon pool plus its signature weapons
@@ -337,6 +372,7 @@ export const WEAPONS: Record<string, WeaponDef> = {
   hammer: W({ id: 'hammer', name: 'Judgement Hammer', desc: 'Hurl a blessed hammer that returns to your hand, smiting all in its path.', kind: 'Boomerang', color: '#fff0a0', color2: '#ffb02e', icon: 'hammer2', dmg: 26, cd: 2.3, amount: 1, area: 1, speed: 400, dur: 0, pierce: 99, growth: ['dmg', 'amt', 'area', 'cd', 'dmg', 'speed'] }),
   whirl: W({ id: 'whirl', name: 'Crimson Whirlwind', desc: 'Spin in a vortex of blades that tears through everything near you.', kind: 'Spin', color: '#ffb0a0', color2: '#d1202e', icon: 'tornado', dmg: 9, cd: 4.4, amount: 3, area: 88, speed: 0, dur: 2.4, pierce: 0, growth: ['dmg', 'area', 'dur', 'amt', 'cd', 'dmg'] }),
 
+  summon: W({ id: 'summon', name: 'Beast Bond', desc: 'Summons loyal beasts that hunt and fight beside you. The bond deepens with each level — more beasts, fiercer bites.', kind: 'Summon', color: '#c9a6ff', color2: '#7fe0ff', icon: 'paw', dmg: 15, cd: 1.4, amount: 2, area: 1, speed: 380, dur: 0, pierce: 0, growth: ['amt', 'dmg', 'cd', 'dmg', 'amt', 'area'] }),
   fireball: W({ id: 'fireball', name: 'Fireball', desc: 'Hurls a blazing orb that explodes on impact.', kind: 'Projectile', color: '#ffd27a', color2: '#ff4d0a', icon: 'flame', dmg: 21, cd: 1.6, amount: 1, area: 54, speed: 330, dur: 0, pierce: 0, growth: ['dmg', 'amt', 'area', 'cd', 'dmg', 'amt'] }),
   lightning: W({ id: 'lightning', name: 'Chain Lightning', desc: 'A bolt leaps from foe to foe, stunning each.', kind: 'Chain', color: '#e6f4ff', color2: '#6a86ff', icon: 'zap', dmg: 19, cd: 1.9, amount: 1, area: 150, speed: 0, dur: 0, pierce: 3, growth: ['dmg', 'pierce', 'amt', 'cd', 'pierce', 'dmg'] }),
   frost: W({ id: 'frost', name: 'Frost Nova', desc: 'An icy burst chills and slows everything around you.', kind: 'Nova', color: '#d4f8ff', color2: '#46b4ff', icon: 'snowflake', dmg: 13, cd: 3.1, amount: 1, area: 118, speed: 0, dur: 2, pierce: 0, growth: ['dmg', 'area', 'dur', 'cd', 'dmg', 'area'] }),
@@ -446,6 +482,7 @@ export interface EnemyDef {
 }
 
 export const ENEMIES: Record<string, EnemyDef> = {
+  // shared / legacy
   bat: { id: 'bat', name: 'Cave Bat', hp: 4, speed: 100, dmg: 5, r: 9, xp: 1, from: 0, to: 9999, weight: 6, ai: 'flyer' },
   slime: { id: 'slime', name: 'Slime', hp: 14, speed: 46, dmg: 6, r: 13, xp: 1, from: 0, to: 9999, weight: 5, ai: 'melee' },
   skeleton: { id: 'skeleton', name: 'Skeleton', hp: 24, speed: 62, dmg: 8, r: 12, xp: 2, from: 50, to: 9999, weight: 5, ai: 'melee' },
@@ -454,10 +491,31 @@ export const ENEMIES: Record<string, EnemyDef> = {
   orc: { id: 'orc', name: 'Orc Brute', hp: 84, speed: 56, dmg: 13, r: 17, xp: 5, from: 230, to: 9999, weight: 3.5, ai: 'melee' },
   imp: { id: 'imp', name: 'Fire Imp', hp: 26, speed: 128, dmg: 9, r: 11, xp: 3, from: 300, to: 9999, weight: 3, ai: 'charger' },
   golem: { id: 'golem', name: 'Stone Golem', hp: 380, speed: 38, dmg: 20, r: 27, xp: 18, from: 400, to: 9999, weight: 0.9, ai: 'melee' },
+  // forest
+  wolf: { id: 'wolf', name: 'Grey Wolf', hp: 26, speed: 118, dmg: 9, r: 13, xp: 2, from: 20, to: 9999, weight: 4, ai: 'charger' },
+  shroom: { id: 'shroom', name: 'Spore Shroom', hp: 34, speed: 40, dmg: 8, r: 12, xp: 2, from: 0, to: 9999, weight: 4.5, ai: 'melee' },
+  spider: { id: 'spider', name: 'Forest Spider', hp: 20, speed: 105, dmg: 7, r: 11, xp: 2, from: 40, to: 9999, weight: 4, ai: 'melee' },
+  // tundra
+  snowbat: { id: 'snowbat', name: 'Frost Bat', hp: 8, speed: 112, dmg: 7, r: 9, xp: 2, from: 0, to: 9999, weight: 5, ai: 'flyer' },
+  iceslime: { id: 'iceslime', name: 'Ice Slime', hp: 22, speed: 52, dmg: 8, r: 13, xp: 2, from: 0, to: 9999, weight: 4.5, ai: 'melee' },
+  frostwolf: { id: 'frostwolf', name: 'Frost Wolf', hp: 34, speed: 128, dmg: 11, r: 13, xp: 3, from: 40, to: 9999, weight: 4, ai: 'charger' },
+  frostshade: { id: 'frostshade', name: 'Frost Shade', hp: 30, speed: 88, dmg: 10, r: 12, xp: 3, from: 90, to: 9999, weight: 4, ai: 'flyer' },
+  yeti: { id: 'yeti', name: 'Yeti Brute', hp: 120, speed: 50, dmg: 16, r: 19, xp: 6, from: 160, to: 9999, weight: 2.5, ai: 'melee' },
+  // ashlands
+  cinderhound: { id: 'cinderhound', name: 'Cinder Hound', hp: 40, speed: 132, dmg: 12, r: 13, xp: 3, from: 0, to: 9999, weight: 5, ai: 'charger' },
+  magmagolem: { id: 'magmagolem', name: 'Magma Golem', hp: 420, speed: 36, dmg: 22, r: 27, xp: 18, from: 200, to: 9999, weight: 1, ai: 'melee' },
+  // crypt
+  mummy: { id: 'mummy', name: 'Cursed Mummy', hp: 48, speed: 52, dmg: 11, r: 12, xp: 3, from: 0, to: 9999, weight: 5, ai: 'melee' },
+  gargoyle: { id: 'gargoyle', name: 'Gargoyle', hp: 60, speed: 82, dmg: 12, r: 13, xp: 4, from: 60, to: 9999, weight: 4, ai: 'flyer' },
+  bonespider: { id: 'bonespider', name: 'Bone Spider', hp: 36, speed: 108, dmg: 10, r: 11, xp: 3, from: 30, to: 9999, weight: 4.5, ai: 'melee' },
   // bosses
   slimeking: { id: 'slimeking', name: 'Slime King', hp: 1300, speed: 44, dmg: 14, r: 46, xp: 120, from: 0, to: 0, weight: 0, ai: 'boss', boss: true },
-  colossus: { id: 'colossus', name: 'Bone Colossus', hp: 3800, speed: 40, dmg: 18, r: 52, xp: 220, from: 0, to: 0, weight: 0, ai: 'boss', boss: true },
+  treant: { id: 'treant', name: 'Grove Warden', hp: 4200, speed: 36, dmg: 20, r: 48, xp: 260, from: 0, to: 0, weight: 0, ai: 'boss', boss: true },
+  icegiant: { id: 'icegiant', name: 'Ice Colossus', hp: 4200, speed: 42, dmg: 20, r: 50, xp: 240, from: 0, to: 0, weight: 0, ai: 'boss', boss: true },
+  frostwraith: { id: 'frostwraith', name: 'Frost Wraith', hp: 5200, speed: 64, dmg: 22, r: 42, xp: 320, from: 0, to: 0, weight: 0, ai: 'boss', boss: true },
+  magmatitan: { id: 'magmatitan', name: 'Magma Titan', hp: 6800, speed: 48, dmg: 24, r: 50, xp: 380, from: 0, to: 0, weight: 0, ai: 'boss', boss: true },
   demon: { id: 'demon', name: 'Infernal Overlord', hp: 6500, speed: 58, dmg: 22, r: 50, xp: 360, from: 0, to: 0, weight: 0, ai: 'boss', boss: true },
+  colossus: { id: 'colossus', name: 'Bone Colossus', hp: 3800, speed: 40, dmg: 18, r: 52, xp: 220, from: 0, to: 0, weight: 0, ai: 'boss', boss: true },
   reaper: { id: 'reaper', name: 'The Reaper', hp: 13000, speed: 78, dmg: 30, r: 42, xp: 800, from: 0, to: 0, weight: 0, ai: 'boss', boss: true },
 };
 

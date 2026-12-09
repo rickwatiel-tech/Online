@@ -1,8 +1,10 @@
 // Equipment system: slots, rarities, affixes, generation, upgrading
-import type { BaseStats } from './data';
+import type { BaseClassId, BaseStats } from './data';
 
 export type Slot = 'weapon' | 'helm' | 'armor' | 'boots' | 'trinket';
 export const SLOTS: Slot[] = ['weapon', 'helm', 'armor', 'boots', 'trinket'];
+
+const ALL_CLASSES: BaseClassId[] = ['squire', 'mage', 'thief', 'archer', 'priest'];
 
 export type StatKey = 'might' | 'hp' | 'armor' | 'regen' | 'speed' | 'cdr' | 'area' | 'magnet' | 'xp' | 'crit' | 'gold' | 'critdmg';
 export const STAT_KEYS: StatKey[] = ['might', 'hp', 'armor', 'regen', 'speed', 'cdr', 'area', 'magnet', 'xp', 'crit', 'gold', 'critdmg'];
@@ -27,37 +29,78 @@ export const STAT_INFO: Record<StatKey, StatInfo> = {
   critdmg: { label: 'Crit Damage', base: 0.08, kind: 'pct' },
 };
 
+export interface BaseInfo {
+  name: string;
+  icon: string;
+  classes: BaseClassId[]; // who can equip this base
+}
 export interface SlotInfo {
   name: string;
   icon: string;
   primary: StatKey;
-  bases: { name: string; icon: string }[];
+  bases: BaseInfo[];
 }
 export const SLOT_INFO: Record<Slot, SlotInfo> = {
   weapon: {
     name: 'Weapon', icon: 'sword', primary: 'might',
     bases: [
-      { name: 'Sword', icon: 'sword' }, { name: 'Wand', icon: 'wand' }, { name: 'Dagger', icon: 'knife' },
-      { name: 'Bow', icon: 'target' }, { name: 'Mace', icon: 'hammer' }, { name: 'Spear', icon: 'spear' },
+      { name: 'Sword', icon: 'sword', classes: ['squire'] },
+      { name: 'Wand', icon: 'wand', classes: ['mage', 'priest'] },
+      { name: 'Dagger', icon: 'knife', classes: ['thief'] },
+      { name: 'Bow', icon: 'target', classes: ['archer'] },
+      { name: 'Mace', icon: 'hammer', classes: ['squire', 'priest'] },
+      { name: 'Spear', icon: 'spear', classes: ['squire', 'archer'] },
     ],
   },
   helm: {
     name: 'Helm', icon: 'hardhat', primary: 'hp',
-    bases: [{ name: 'Helm', icon: 'hardhat' }, { name: 'Hood', icon: 'hardhat' }, { name: 'Crown', icon: 'crown' }, { name: 'Circlet', icon: 'crown' }],
+    bases: [
+      { name: 'Helm', icon: 'hardhat', classes: ['squire'] },
+      { name: 'Hood', icon: 'hardhat', classes: ['thief', 'archer'] },
+      { name: 'Crown', icon: 'crown', classes: ['mage', 'priest'] },
+      { name: 'Circlet', icon: 'crown', classes: ['mage', 'priest'] },
+    ],
   },
   armor: {
     name: 'Armor', icon: 'shirt', primary: 'armor',
-    bases: [{ name: 'Plate', icon: 'shield' }, { name: 'Robe', icon: 'shirt' }, { name: 'Vest', icon: 'shirt' }, { name: 'Mail', icon: 'shield' }, { name: 'Cloak', icon: 'shirt' }],
+    bases: [
+      { name: 'Plate', icon: 'shield', classes: ['squire'] },
+      { name: 'Robe', icon: 'shirt', classes: ['mage', 'priest'] },
+      { name: 'Vest', icon: 'shirt', classes: ['thief', 'archer'] },
+      { name: 'Mail', icon: 'shield', classes: ['squire', 'archer'] },
+      { name: 'Cloak', icon: 'shirt', classes: ['thief', 'mage'] },
+    ],
   },
   boots: {
     name: 'Boots', icon: 'boot', primary: 'speed',
-    bases: [{ name: 'Boots', icon: 'boot' }, { name: 'Greaves', icon: 'boot' }, { name: 'Sandals', icon: 'boot' }, { name: 'Treads', icon: 'boot' }],
+    bases: [
+      { name: 'Boots', icon: 'boot', classes: ALL_CLASSES },
+      { name: 'Greaves', icon: 'boot', classes: ['squire'] },
+      { name: 'Sandals', icon: 'boot', classes: ['mage', 'priest'] },
+      { name: 'Treads', icon: 'boot', classes: ['thief', 'archer'] },
+    ],
   },
   trinket: {
     name: 'Trinket', icon: 'gem', primary: 'crit',
-    bases: [{ name: 'Amulet', icon: 'gem' }, { name: 'Ring', icon: 'ring' }, { name: 'Charm', icon: 'clover' }, { name: 'Talisman', icon: 'eye' }, { name: 'Idol', icon: 'gem' }],
+    bases: [
+      { name: 'Amulet', icon: 'gem', classes: ALL_CLASSES },
+      { name: 'Ring', icon: 'ring', classes: ALL_CLASSES },
+      { name: 'Charm', icon: 'clover', classes: ALL_CLASSES },
+      { name: 'Talisman', icon: 'eye', classes: ALL_CLASSES },
+      { name: 'Idol', icon: 'gem', classes: ALL_CLASSES },
+    ],
   },
 };
+
+/** Which classes may equip an item (falls back to base lookup for legacy saves). */
+export function itemClasses(item: Item): BaseClassId[] {
+  if (Array.isArray(item.classes) && item.classes.length) return item.classes;
+  const base = SLOT_INFO[item.slot]?.bases.find((b) => b.name === item.base);
+  return base ? base.classes : ALL_CLASSES;
+}
+export function canEquip(item: Item, cls: BaseClassId): boolean {
+  return itemClasses(item).includes(cls);
+}
 
 export interface RarityInfo {
   name: string;
@@ -68,11 +111,11 @@ export interface RarityInfo {
   scrap: number;
 }
 export const RARITIES: RarityInfo[] = [
-  { name: 'Common', color: '#c8ccd8', mult: 1, affixes: [0, 1], weight: 60, scrap: 1 },
-  { name: 'Uncommon', color: '#5fe07a', mult: 1.25, affixes: [1, 2], weight: 26, scrap: 3 },
-  { name: 'Rare', color: '#4cb4ff', mult: 1.6, affixes: [2, 3], weight: 10, scrap: 8 },
-  { name: 'Epic', color: '#c070ff', mult: 2.1, affixes: [3, 3], weight: 3.2, scrap: 20 },
-  { name: 'Legendary', color: '#ffa01e', mult: 2.8, affixes: [3, 4], weight: 0.8, scrap: 60 },
+  { name: 'Common', color: '#f2f4f8', mult: 1, affixes: [0, 1], weight: 62, scrap: 1 },
+  { name: 'Rare', color: '#4cb4ff', mult: 1.55, affixes: [1, 2], weight: 24, scrap: 5 },
+  { name: 'Epic', color: '#c070ff', mult: 2.1, affixes: [2, 3], weight: 8.5, scrap: 14 },
+  { name: 'Legendary', color: '#ffa01e', mult: 2.9, affixes: [3, 4], weight: 1.3, scrap: 45 },
+  { name: 'Unique', color: '#ffd34d', mult: 3.8, affixes: [4, 4], weight: 0.22, scrap: 130 },
 ];
 
 export const MAX_ITEM_LEVEL = 10;
@@ -92,6 +135,7 @@ export interface Item {
   level: number;
   stats: ItemStat[]; // first entry is the primary stat
   found: number;
+  classes: BaseClassId[]; // which classes may equip this
 }
 
 const PREFIX: string[][] = [
@@ -99,7 +143,7 @@ const PREFIX: string[][] = [
   ['Sturdy', 'Fine', 'Polished', 'Hardy', 'Tempered'],
   ['Runed', 'Gleaming', 'Blessed', 'Keen', 'Gilded'],
   ['Arcane', 'Cursed', 'Voidtouched', 'Ancient', 'Infernal'],
-  ['Celestial', 'Dragonbone', 'Phoenix', 'Eternal', 'Godforged'],
+  ['Mythic', 'Godforged', 'Worldcarver', 'Starfall', 'Eternal'],
 ];
 const SUFFIX: Record<StatKey, string> = {
   might: 'of Might', hp: 'of Vitality', armor: 'of the Bulwark', regen: 'of Renewal', speed: 'of the Wind', cdr: 'of Haste',
@@ -132,8 +176,14 @@ export function generateItem(o: GenOpts = {}): Item {
   const weights = RARITIES.map((r, i) => {
     if (i < (o.minRarity ?? 0)) return 0;
     let w = r.weight;
-    if (i >= 2) w *= 1 + time / 240 + (o.luck ?? 0) * 3;
-    if (o.boss && i >= 3) w *= 3;
+    // rarer tiers gain very little from time/luck — legendaries and uniques stay scarce
+    if (i >= 1) w *= 1 + (time / 300) * (1 - i * 0.12) + (o.luck ?? 0) * (i >= 3 ? 0.5 : 1.2);
+    if (o.elite && i >= 2) w *= 1.5;
+    if (o.boss) {
+      if (i === 2) w *= 1.8;
+      else if (i === 3) w *= 1.6;
+      else if (i === 4) w *= 1.4;
+    }
     return w;
   });
   const total = weights.reduce((a, b) => a + b, 0);
@@ -161,6 +211,7 @@ export function generateItem(o: GenOpts = {}): Item {
   return {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
     slot, rarity, name, base: base.name, icon: base.icon, level: 0, stats, found: Date.now(),
+    classes: [...base.classes],
   };
 }
 

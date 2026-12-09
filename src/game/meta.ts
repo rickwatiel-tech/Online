@@ -13,11 +13,17 @@ import {
   shopCost,
   transcendCost,
 } from './data';
-import { Item, SLOTS, Slot, aggregateGear, applyGear, salvageValue, upgradeCost } from './gear';
+import { Item, RARITIES, SLOTS, Slot, aggregateGear, applyGear, canEquip, itemClasses, salvageValue, upgradeCost } from './gear';
+import { FIRST_CLEAR_GOLD, MAP_ORDER, mapDef } from './maps';
 
 export interface FormProgress {
   xp: number;
   stars: number;
+}
+export interface MapProgress {
+  wins: number;
+  bestTime: number;
+  bestKills: number;
 }
 export type Equip = Record<Slot, string | null>;
 export interface ClassProgress {
@@ -36,10 +42,12 @@ export interface SaveData {
   totalKills: number;
   muted: boolean;
   selected: string;
+  selectedMap: string;
   created: number;
   classes: Record<BaseClassId, ClassProgress>;
   shop: Record<string, number>;
   inventory: Item[];
+  mapStats: Record<string, MapProgress>;
 }
 
 export const INV_CAP = 80;
@@ -62,13 +70,21 @@ export function defaultSave(): SaveData {
   }
   return {
     gold: 150, scrap: 0, runs: 0, wins: 0, bestTime: 0, bestKills: 0, totalKills: 0, muted: false, selected: 'squire',
-    created: Date.now(), classes, shop: {}, inventory: [],
+    selectedMap: 'forest', created: Date.now(), classes, shop: {}, inventory: [], mapStats: {},
   };
 }
 
 function validItem(it: unknown): it is Item {
   const i = it as Item;
   return !!i && typeof i.id === 'string' && SLOTS.includes(i.slot) && Array.isArray(i.stats) && typeof i.rarity === 'number';
+}
+
+function normalizeItem(it: Item): Item {
+  const out: Item = { ...it };
+  out.rarity = Math.max(0, Math.min(RARITIES.length - 1, out.rarity | 0));
+  out.classes = itemClasses(it);
+  if (!Array.isArray(out.stats)) out.stats = [];
+  return out;
 }
 
 export function normalizeSave(raw: unknown): SaveData {
@@ -79,7 +95,7 @@ export function normalizeSave(raw: unknown): SaveData {
     ...d,
     classes: base.classes,
     shop: { ...(d.shop || {}) },
-    inventory: Array.isArray(d.inventory) ? d.inventory.filter(validItem) : [],
+    inventory: Array.isArray(d.inventory) ? d.inventory.filter(validItem).map(normalizeItem) : [],
   };
   for (const c of CLASS_ORDER) {
     const src = d.classes?.[c];
@@ -96,7 +112,18 @@ export function normalizeSave(raw: unknown): SaveData {
   const ids = new Set(out.inventory.map((i) => i.id));
   for (const c of CLASS_ORDER) for (const s of SLOTS) if (out.classes[c].equip[s] && !ids.has(out.classes[c].equip[s]!)) out.classes[c].equip[s] = null;
   if (!FORMS[out.selected]) out.selected = 'squire';
+  if (!MAP_ORDER.includes(out.selectedMap)) out.selectedMap = 'forest';
   if (typeof out.scrap !== 'number') out.scrap = 0;
+  const mapStats: Record<string, MapProgress> = {};
+  for (const id of MAP_ORDER) {
+    const ms = (d.mapStats || {})[id];
+    mapStats[id] = {
+      wins: Math.max(0, (ms && ms.wins) || 0),
+      bestTime: Math.max(0, (ms && ms.bestTime) || 0),
+      bestKills: Math.max(0, (ms && ms.bestKills) || 0),
+    };
+  }
+  out.mapStats = mapStats;
   return out;
 }
 
@@ -256,6 +283,7 @@ export function equippedBy(s: SaveData, id: string): BaseClassId | null {
 export function equipItem(s: SaveData, cls: BaseClassId, id: string): boolean {
   const it = findItem(s, id);
   if (!it) return false;
+  if (!canEquip(it, cls)) return false; // e.g. no bows for squires, no swords for mages
   const owner = equippedBy(s, id);
   if (owner) s.classes[owner].equip[it.slot] = null;
   s.classes[cls].equip[it.slot] = id;
@@ -334,6 +362,7 @@ export interface RunResult {
   level: number;
   gold: number;
   formId: string;
+  mapId: string;
   loot: Item[];
 }
 
@@ -346,23 +375,35 @@ export interface RunReward {
   loot: Item[];
   kept: number;
   autoScrap: number;
+  firstClear: boolean;
+  mapId: string;
 }
 
 export function applyRun(s: SaveData, r: RunResult): RunReward {
+  const map = mapDef(r.mapId);
   const prog = formProgress(s, r.formId);
   const rankBefore = rankFromXp(prog.xp);
-  let classXp = Math.round(r.time / 4 + r.kills * 0.25 + r.level * 3);
+  let classXp = Math.round((r.time / 4 + r.kills * 0.25 + r.level * 3) * map.xpMul);
   if (r.win) classXp *= 2;
   prog.xp = Math.min(MAX_RANK_XP, prog.xp + classXp);
-  const gold = r.gold + (r.win ? 250 : 0);
+  const ms = s.mapStats[r.mapId] ?? { wins: 0, bestTime: 0, bestKills: 0 };
+  const firstClear = r.win && ms.wins === 0;
+  let gold = r.gold + (r.win ? 250 : 0);
+  if (firstClear) gold += FIRST_CLEAR_GOLD;
   s.gold += gold;
   s.runs += 1;
-  if (r.win) s.wins += 1;
+  if (r.win) {
+    s.wins += 1;
+    ms.wins += 1;
+  }
   s.totalKills += r.kills;
   const newBest = r.time > s.bestTime;
   if (newBest) s.bestTime = r.time;
   if (r.kills > s.bestKills) s.bestKills = r.kills;
+  if (r.time > ms.bestTime) ms.bestTime = r.time;
+  if (r.kills > ms.bestKills) ms.bestKills = r.kills;
+  s.mapStats[r.mapId] = ms;
   const { kept, autoScrap } = addItems(s, r.loot || []);
   writeSave(s);
-  return { classXp, gold, rankBefore, rankAfter: rankFromXp(prog.xp), newBest, loot: r.loot || [], kept, autoScrap };
+  return { classXp, gold, rankBefore, rankAfter: rankFromXp(prog.xp), newBest, loot: r.loot || [], kept, autoScrap, firstClear, mapId: r.mapId };
 }
