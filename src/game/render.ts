@@ -121,7 +121,9 @@ export function render(ctx: Ctx, g: Game, W: number, H: number, dpr: number, now
     items.push({ y: e.y, k: 1, o: e, x: e.x });
   }
   items.push({ y: P.y + 12, k: 2, o: P, x: P.x });
-  items.sort((a, b) => a.y - b.y);
+  // strict layers: props, then creatures, then player — y-sorted within each layer.
+  // never let props chop monsters in half (body hidden behind a rock, legs sticking out)
+  items.sort((a, b) => a.k - b.k || a.y - b.y);
 
   // shadows first
   if (shadowSpr) {
@@ -148,16 +150,20 @@ export function render(ctx: Ctx, g: Game, W: number, H: number, dpr: number, now
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
 
-  for (const pet of g.pets) drawPet(ctx, g, pet, now);
-
   for (const it of items) {
     if (it.k === 0) {
       const id = it.o as string;
       const s = getProp(id, g.map.id);
       ctx.drawImage(s.canvas, it.x - s.ax, it.y - s.ay, s.w, s.h);
       if (s.glowColor) lights.push({ x: it.x, y: it.y + (s.glowY ?? -20), c: s.glowColor, r: s.glowR ?? 80, a: 0.35 });
-    } else if (it.k === 1) drawEnemy(ctx, it.o as Enemy, now);
-    else drawPlayer(ctx, g, now);
+    }
+  }
+
+  for (const pet of g.pets) drawPet(ctx, g, pet, now);
+
+  for (const it of items) {
+    if (it.k === 1) drawEnemy(ctx, it.o as Enemy, now);
+    else if (it.k === 2) drawPlayer(ctx, g, now);
   }
 
   // projectiles + orbs

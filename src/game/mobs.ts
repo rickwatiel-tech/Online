@@ -1123,21 +1123,51 @@ export function patchMobArt() {
 }
 onArt(() => patchMobArt());
 
+// ---- procedural sprites: render large, measure, and fit whole — never crop
+function contentBoxOf(c: HTMLCanvasElement) {
+  const g = c.getContext('2d')!;
+  const w = c.width, h = c.height;
+  const d = g.getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (d[(y * w + x) * 4 + 3] > 8) {
+      if (x < x0) x0 = x; if (x > x1) x1 = x;
+      if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+  }
+  if (x1 < 0) return { x: 0, y: 0, w, h };
+  return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+
 export function buildMobs() {
   if (mobs.bat) return;
   for (const id of Object.keys(DEFS)) {
     const d = DEFS[id];
     const size = Math.ceil(d.r * d.k);
+    const out = size * d.q;
+    const bigs: HTMLCanvasElement[] = [];
+    for (let f = 0; f < 2; f++) {
+      const big = makeCanvas(out * 2, out * 2);
+      const g = big.getContext('2d')!;
+      g.scale(d.q, d.q);
+      g.translate(size, size);
+      d.fn(g, d.r, f);
+      bigs.push(big);
+    }
+    const b0 = contentBoxOf(bigs[0]), b1 = contentBoxOf(bigs[1]);
+    const bx = Math.min(b0.x, b1.x), by = Math.min(b0.y, b1.y);
+    const bb = { x: bx, y: by, w: Math.max(b0.x + b0.w, b1.x + b1.w) - bx, h: Math.max(b0.y + b0.h, b1.y + b1.h) - by };
+    const sc = Math.min((out - 2) / bb.w, (out - 2) / bb.h);
+    const dw = bb.w * sc, dh = bb.h * sc;
+    const dx = (out - dw) / 2, dy = (out - dh) / 2;
     const frames: HTMLCanvasElement[] = [];
     const flash: HTMLCanvasElement[] = [];
-    for (let f = 0; f < 2; f++) {
-      const c = makeCanvas(size * d.q, size * d.q);
+    for (const big of bigs) {
+      const c = makeCanvas(out, out);
       const g = c.getContext('2d')!;
-      g.scale(d.q, d.q);
-      g.translate(size / 2, size / 2);
-      d.fn(g, d.r, f);
+      g.drawImage(big, bb.x, bb.y, bb.w, bb.h, dx, dy, dw, dh);
       frames.push(c);
-      const w = makeCanvas(size * d.q, size * d.q);
+      const w = makeCanvas(out, out);
       const wg = w.getContext('2d')!;
       wg.drawImage(c, 0, 0);
       wg.globalCompositeOperation = 'source-atop';
