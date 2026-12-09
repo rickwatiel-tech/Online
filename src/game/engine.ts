@@ -394,6 +394,7 @@ export class Game {
   pets: Pet[] = [];
   petFrenzy = 0;
   gearWeapon: string | null = null; // equipped gear weapon base (lowercase) — drawn in hand
+  gearWorn: Partial<Record<'helm' | 'armor' | 'boots' | 'trinket', string>> = {}; // art keys for worn gear
   boss: Enemy | null = null;
   map: MapDef;
 
@@ -421,6 +422,10 @@ export class Game {
     this.metaStats = buildStats(save, opts.formId);
     this.stats = { ...this.metaStats };
     this.gearWeapon = (equippedItems(save, this.form.cls).find((i) => i.slot === 'weapon')?.base ?? '').toLowerCase() || null;
+    for (const it of equippedItems(save, this.form.cls)) {
+      if (it.slot === 'weapon') continue;
+      this.gearWorn[it.slot] = 'gicon_' + it.base.toLowerCase() + '_' + it.rarity;
+    }
     this.rerolls = save.shop['s_reroll'] || 0;
     this.revives = save.shop['s_revive'] || 0;
     this.player = {

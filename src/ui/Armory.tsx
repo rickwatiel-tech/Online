@@ -125,7 +125,18 @@ export function Armory({ save, mutate, onBack }: Props) {
           {/* loadout */}
           <Panel className="flex flex-col items-center gap-3 p-4">
             <div className="font-display text-sm font-bold tracking-widest text-[#ffe9a0]">{FORMS[topForm].name.toUpperCase()} LOADOUT</div>
-            <CharPreview formId={topForm} size={170} weaponBase={(equippedItems(save, FORMS[topForm].cls).find((i) => i.slot === 'weapon')?.base ?? '').toLowerCase() || null} />
+            <CharPreview
+              formId={topForm}
+              size={170}
+              weaponBase={(equippedItems(save, FORMS[topForm].cls).find((i) => i.slot === 'weapon')?.base ?? '').toLowerCase() || null}
+              worn={(() => {
+                const w: Partial<Record<'helm' | 'armor' | 'boots' | 'trinket', string | null>> = {};
+                for (const it of equippedItems(save, FORMS[topForm].cls)) {
+                  if (it.slot !== 'weapon') w[it.slot] = 'gicon_' + it.base.toLowerCase() + '_' + it.rarity;
+                }
+                return w;
+              })()}
+            />
             <div className="grid w-full grid-cols-5 gap-1.5">
               {SLOTS.map((slot) => {
                 const id = cp.equip[slot];

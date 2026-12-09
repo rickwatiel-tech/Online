@@ -5,8 +5,9 @@ import { art } from '../game/art-assets';
 import { drawCharacter } from '../game/chars';
 
 export function CharPreview({
-  formId, size = 160, moving = false, locked = false, className = '', scale, weaponBase,
-}: { formId: string; size?: number; moving?: boolean; locked?: boolean; className?: string; scale?: number; weaponBase?: string | null }) {
+  formId, size = 160, moving = false, locked = false, className = '', scale, weaponBase, worn,
+}: { formId: string; size?: number; moving?: boolean; locked?: boolean; className?: string; scale?: number; weaponBase?: string | null; worn?: Partial<Record<'helm' | 'armor' | 'boots' | 'trinket', string | null>> }) {
+  const wornKey = worn ? Object.values(worn).join('|') : '';
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current;
@@ -37,13 +38,19 @@ export function CharPreview({
       drawCharacter(ctx, form, t, {
         moving, face: 1, cast, scale: sc,
         weapon: weaponBase ? art('held_' + weaponBase) : null, weaponBase,
+        worn: {
+          helm: worn?.helm ? art(worn.helm) : null,
+          armor: worn?.armor ? art(worn.armor) : null,
+          boots: worn?.boots ? art(worn.boots) : null,
+          trinket: worn?.trinket ? art(worn.trinket) : null,
+        },
       });
       ctx.restore();
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [formId, size, moving, scale, weaponBase]);
+  }, [formId, size, moving, scale, weaponBase, wornKey]);
   return (
     <canvas
       ref={ref}

@@ -12,6 +12,33 @@ export interface CharOpts {
   scale?: number;
   weapon?: CanvasImageSource | null; // held item sprite (equipped gear)
   weaponBase?: string | null; // base key for pose (sword/bow/...)
+  worn?: Partial<Record<'helm' | 'armor' | 'boots' | 'trinket', CanvasImageSource | null>>; // worn gear sprites
+}
+
+// paper-doll placement in chibi space (feet ~y 0, head ~y -52)
+const WORN_CFG: Record<string, { x: number; y: number; h: number; bob: number }> = {
+  armor: { x: 0, y: -25, h: 22, bob: 0.8 },
+  boots: { x: 0, y: -4, h: 12, bob: 1 },
+  trinket: { x: -13, y: -38, h: 10, bob: 1.3 },
+  helm: { x: 0, y: -46.5, h: 17, bob: 0.7 },
+};
+
+function drawWorn(g: Ctx, img: CanvasImageSource, slot: string, t: number, o: CharOpts) {
+  const cfg = WORN_CFG[slot];
+  if (!cfg) return;
+  const bob = o.moving ? Math.abs(Math.sin(t * 14)) * 2.2 * cfg.bob : (Math.sin(t * 2.6) * 0.9 + 0.9) * cfg.bob;
+  const iw = (img as { width?: number }).width || 48;
+  const ih = (img as { height?: number }).height || 48;
+  g.save();
+  if (o.alpha !== undefined) g.globalAlpha = o.alpha;
+  if (o.scale) g.scale(o.scale, o.scale);
+  g.scale(o.face, 1);
+  const H = cfg.h;
+  const W = (iw / ih) * H;
+  g.translate(cfg.x, cfg.y - bob);
+  if (slot === 'trinket') g.rotate(Math.sin(t * 1.8) * 0.12);
+  g.drawImage(img, -W / 2, -H / 2, W, H);
+  g.restore();
 }
 
 const HOLD_ROT: Record<string, number> = {
@@ -779,6 +806,12 @@ export function drawCharacter(g: Ctx, form: FormDef, t: number, o: CharOpts) {
     }
     adornFront(g, form, t, bob);
     g.restore();
+  }
+  if (o.worn) {
+    for (const slot of ['armor', 'boots', 'trinket', 'helm'] as const) {
+      const img = o.worn[slot];
+      if (img) drawWorn(g, img, slot, t, o);
+    }
   }
   if (o.weapon) drawHeld(g, o.weapon, o.weaponBase ?? '', t, o);
 }
