@@ -8,6 +8,7 @@ import {
 import { sfx } from '../game/audio';
 import { Btn, Panel } from './kit';
 import { CharPreview } from './CharPreview';
+import { LoadoutHero } from './LoadoutHero';
 import { GameIcon } from './icons';
 import { ItemHeader, ItemStats, ItemTile } from './ItemUI';
 
@@ -125,18 +126,27 @@ export function Armory({ save, mutate, onBack }: Props) {
           {/* loadout */}
           <Panel className="flex flex-col items-center gap-3 p-4">
             <div className="font-display text-sm font-bold tracking-widest text-[#ffe9a0]">{FORMS[topForm].name.toUpperCase()} LOADOUT</div>
-            <CharPreview
-              formId={topForm}
-              size={170}
-              weaponBase={(equippedItems(save, FORMS[topForm].cls).find((i) => i.slot === 'weapon')?.base ?? '').toLowerCase() || null}
-              worn={(() => {
-                const w: Partial<Record<'helm' | 'armor' | 'boots' | 'trinket', string | null>> = {};
-                for (const it of equippedItems(save, FORMS[topForm].cls)) {
-                  if (it.slot !== 'weapon') w[it.slot] = 'gicon_' + it.base.toLowerCase() + '_' + it.rarity;
-                }
-                return w;
-              })()}
-            />
+            {(() => {
+              const eq = equippedItems(save, FORMS[topForm].cls);
+              const worn = eq.filter((i) => i.slot !== 'weapon');
+              const weap = eq.find((i) => i.slot === 'weapon');
+              const trink = eq.find((i) => i.slot === 'trinket');
+              const wb = weap ? weap.base.toLowerCase() : null;
+              if (worn.length === 0) {
+                return <CharPreview formId={topForm} size={170} moving weaponBase={wb} />;
+              }
+              const maxR = worn.reduce((m, i) => Math.max(m, i.rarity), 0);
+              const tier = maxR >= 3 ? 3 : maxR === 2 ? 2 : 1;
+              return (
+                <LoadoutHero
+                  formId={topForm}
+                  tier={tier as 1 | 2 | 3}
+                  weaponBase={wb}
+                  trinketBase={trink ? trink.base.toLowerCase() : null}
+                  height={320}
+                />
+              );
+            })()}
             <div className="grid w-full grid-cols-5 gap-1.5">
               {SLOTS.map((slot) => {
                 const id = cp.equip[slot];
