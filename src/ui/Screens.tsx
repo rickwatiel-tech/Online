@@ -2,28 +2,29 @@ import { useState } from 'react';
 import {
   ArrowLeft, Backpack, CircleHelp, Coins, Crown, Home, MapPin, Play, Recycle, RotateCcw, Skull, Sparkles, Timer, Trophy, User, Volume2, VolumeX, X,
 } from 'lucide-react';
-import { CLASSES, FORMS, MAX_RANK, MAX_RANK_XP, SHOP, rankCost, rankFromXp, rankXp, shopCost } from '../game/data';
+import { CLASSES, FORMS, SHOP, shopCost } from '../game/data';
 import { FIRST_CLEAR_GOLD, MAPS, mapDef } from '../game/maps';
-import { RunResult, RunReward, SaveData, buyShop, formProgress, rebirthAction, isUnlocked } from '../game/meta';
+import { RunResult, RunReward, SaveData, buyShop, charProgress, charXpFor, levelCap, rebirthInfo } from '../game/meta';
 import { sfx } from '../game/audio';
 import { Backdrop } from './Backdrop';
 import { CharPreview } from './CharPreview';
 import { IconTile } from './icons';
 import { ItemTile } from './ItemUI';
-import { Bar, Btn, Panel, Stars, fmtTime } from './kit';
+import { Bar, Btn, Panel, fmtTime } from './kit';
 
 // ---------------------------------------------------------------- How to play
 function HowTo({ onClose }: { onClose: () => void }) {
   const rows: [string, string][] = [
     ['Town', 'You start in Havenfall Town. Walk up to an NPC and press E (or tap Talk) to interact with them.'],
-    ['Maps', 'Talk to Wayfinder Elowen by the gate to choose which map to play — harder maps pay more gold and class XP, and each map has a first-clear bonus.'],
+    ['Maps', 'Talk to Wayfinder Elowen by the gate to choose which map to play — harder maps pay more gold and character XP, and each map has a first-clear bonus.'],
     ['Move', 'WASD / arrow keys, or drag on touch screens. Your weapons fire automatically.'],
     ['Dash', 'Press Shift (or the Dash button) to surge forward with brief invulnerability. Great for escaping crowds.'],
-    ['Level up', 'Collect glowing gems to level up and choose weapons and passives (press 1 / 2 / 3).'],
+    ['Level up', 'Kills grant experience and gold automatically. Your in-map level rises fast — pick weapons and attribute passives (press 1 / 2 / 3) that last only for this run.'],
     ['Ultimate', 'Press Space (or tap the big button) to unleash your class ultimate when it is charged.'],
     ['Gear', 'Monsters drop equipment. Elites and bosses drop better rarities. Everything you collect is kept after the run.'],
     ['Armory', 'Equip gear per class and upgrade it with gold and scrap (salvage spare items for scrap).'],
-    ['Rebirth', 'Master a class to Rank 10, then be reborn into one of two advanced forms with a new perk and signature skill.'],
+    ['Attributes', 'Character levels are earned from map completion and grant +5 attribute points: Power, Alacrity, Health, Luck, Knowledge, Wisdom and Charisma. Points reset at rebirth.'],
+    ['Rebirth', 'At the level cap (100), rebirth in the Hero Hall: you restart with 100/300/500 bonus points, a higher cap (up to 500), and glowing wings — white, blue, then purple.'],
     ['Win', 'Survive until 10:00 and slay the Reaper. Bosses appear along the way — watch the skies for hazards, too.'],
   ];
   return (
@@ -183,12 +184,10 @@ export function ResultScreen({
 }: { save: SaveData; result: RunResult; reward: RunReward; onRetry: () => void; onHall: () => void; onTitle: () => void; onArmory: () => void; onTown: () => void }) {
   const form = FORMS[result.formId];
   const map = mapDef(result.mapId);
-  const prog = formProgress(save, result.formId);
-  const rank = rankFromXp(prog.xp);
-  const maxed = prog.xp >= MAX_RANK_XP;
-  const act = rebirthAction(save, result.formId);
-  const rebirthReady = maxed && act.kind !== 'none' && isUnlocked(save, result.formId);
-  const ranked = reward.rankAfter > reward.rankBefore;
+  const cp = charProgress(save, form.cls);
+  const info = rebirthInfo(save, form.cls);
+  const levelCapNow = levelCap(cp.rebirth);
+  const leveled = reward.levelsGained > 0;
   const loot = [...reward.loot].sort((a, b) => b.rarity - a.rarity);
   return (
     <div className="relative h-full overflow-y-auto bg-[radial-gradient(ellipse_at_top,#2a1a5e_0%,#0d0820_55%,#07040f_100%)]">
@@ -247,22 +246,22 @@ export function ResultScreen({
 
           <div className="mt-4">
             <div className="mb-1 flex items-center justify-between text-xs">
-              <span className="font-display font-bold tracking-wider text-[#ffe9a0]">{form.name} Mastery</span>
-              <span className="font-bold text-white">+{reward.classXp} XP</span>
+              <span className="font-display font-bold tracking-wider text-[#ffe9a0]">{CLASSES[form.cls].name} — Character XP</span>
+              <span className="font-bold text-white">+{reward.charXp} XP</span>
             </div>
-            <Bar value={maxed ? 1 : prog.xp - rankXp(rank)} max={maxed ? 1 : rankCost(rank)} from="#ffe27a" to="#f2a01c" h={12} />
+            <Bar value={cp.level >= levelCapNow ? 1 : cp.xp} max={cp.level >= levelCapNow ? 1 : charXpFor(cp.level)} from="#ffe27a" to="#f2a01c" h={12} />
             <div className="mt-1 flex justify-between text-[11px] text-slate-400">
-              <span>{maxed ? 'RANK MAX' : `Rank ${rank} / ${MAX_RANK}`}</span>
-              {form.tier === 1 && <Stars n={prog.stars} size={11} />}
+              <span>Character Level {cp.level} / {levelCapNow}</span>
+              <span>Rebirth {cp.rebirth} / 3</span>
             </div>
-            {ranked && (
+            {leveled && (
               <div className="mt-2 rounded-lg bg-emerald-400/15 p-2 text-center text-sm font-bold text-emerald-300 ring-1 ring-emerald-300/40">
-                RANK UP! {reward.rankBefore} → {reward.rankAfter}
+                LEVEL UP! +{reward.levelsGained * 5} attribute points — spend them in the Hall.
               </div>
             )}
-            {rebirthReady && (
+            {info.can && (
               <div className="mt-2 animate-pulse rounded-lg bg-[#ffd54a]/15 p-2 text-center text-sm font-bold text-[#ffe27a] ring-1 ring-[#ffd54a]/60">
-                {act.kind === 'rebirth' ? 'REBIRTH AVAILABLE — visit the Class Hall!' : 'TRANSCENDENCE AVAILABLE — visit the Class Hall!'}
+                REBIRTH AVAILABLE — visit the Hero Hall for glowing wings!
               </div>
             )}
           </div>

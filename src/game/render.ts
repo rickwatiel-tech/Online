@@ -382,6 +382,48 @@ function drawPet(ctx: Ctx, g: Game, pet: Pet, now: number) {
   }
 }
 
+// Glowing rebirth wings: white (R1), blue (R2), purple (R3).
+function drawWings(ctx: Ctx, tier: number, t: number) {
+  const pal = tier === 1
+    ? { glow: '#eaf4ff', mid: '#ffffff', deep: '#cfe2f7' }
+    : tier === 2
+      ? { glow: '#5ab0ff', mid: '#3f8fff', deep: '#1f5fd0' }
+      : { glow: '#b06aff', mid: '#8a3fff', deep: '#5a1fbf' };
+  const flap = Math.sin(t * 3.2) * 0.12;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const g1 = ctx.createRadialGradient(0, -26, 4, 0, -26, 46);
+  g1.addColorStop(0, pal.glow);
+  g1.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.globalAlpha = 0.5;
+  ctx.fillStyle = g1;
+  ctx.fillRect(-46, -72, 92, 92);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 6; i++) {
+      const a = side * (0.5 + i * 0.16 + flap);
+      const L = 34 - i * 2.4;
+      ctx.save();
+      ctx.translate(side * 6, -26);
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(side * 5, -L * 0.55, 0, -L);
+      ctx.quadraticCurveTo(-side * 5, -L * 0.55, 0, 0);
+      ctx.fillStyle = i % 2 ? pal.mid : pal.deep;
+      ctx.globalAlpha = 0.8 - i * 0.07;
+      ctx.fill();
+      ctx.strokeStyle = pal.glow;
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = 0.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+
 function drawPlayer(ctx: Ctx, g: Game, now: number) {
   const P = g.player;
   if (P.hidden) {
@@ -395,6 +437,7 @@ function drawPlayer(ctx: Ctx, g: Game, now: number) {
   ctx.save();
   ctx.translate(P.x, P.y + 12);
   if (g.state === 'ending' && !g.won) ctx.globalAlpha = 0.5;
+  if (g.tier > 0) drawWings(ctx, g.tier, now);
   drawCharacter(ctx, g.form, P.walkT, { moving: P.moving, face: P.faceSm ?? P.face, cast: P.cast, alpha: flick, scale: 1.12 });
   ctx.restore();
   if (P.invuln > 0) {

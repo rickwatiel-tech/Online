@@ -1,25 +1,20 @@
 import {
+  ATTR_ORDER,
+  AttrId,
+  AttrLevels,
   BaseClassId,
   BaseStats,
   CLASSES,
   CLASS_ORDER,
   DEFAULT_STATS,
   FORMS,
-  MAX_RANK_XP,
-  MAX_STARS,
   SHOP,
-  rankFromXp,
-  rebirthCost,
+  applyAttrs,
   shopCost,
-  transcendCost,
 } from './data';
 import { Item, RARITIES, SLOTS, Slot, aggregateGear, applyGear, canEquip, itemClasses, salvageValue, upgradeCost } from './gear';
 import { FIRST_CLEAR_GOLD, MAP_ORDER, mapDef } from './maps';
 
-export interface FormProgress {
-  xp: number;
-  stars: number;
-}
 export interface MapProgress {
   wins: number;
   bestTime: number;
@@ -27,9 +22,11 @@ export interface MapProgress {
 }
 export type Equip = Record<Slot, string | null>;
 export interface ClassProgress {
-  rebirths: number;
-  unlocked: string[];
-  forms: Record<string, FormProgress>;
+  rebirth: number; // 0..3 — prestige tier (wing colour)
+  level: number; // persistent character level (caps per rebirth)
+  xp: number; // persistent character xp
+  attrs: AttrLevels; // spent attribute points
+  unspent: number; // unallocated attribute points
   equip: Equip;
 }
 export interface SaveData {
@@ -50,7 +47,13 @@ export interface SaveData {
   mapStats: Record<string, MapProgress>;
 }
 
-export const INV_CAP = 80;
+const BASE_INV_CAP = 80;
+export function invCap(s: SaveData): number {
+  return BASE_INV_CAP + (s.shop['s_bag'] || 0) * 8;
+}
+// legacy constant — code that only needs a number keeps compiling
+export const INV_CAP = BASE_INV_CAP;
+
 const LEGACY_KEY = 'rebirth-survivors-save-v1';
 const saveKey = (user: string) => `rs-save-v2:${user.toLowerCase()}`;
 let activeUser = 'guest';
@@ -63,11 +66,11 @@ export function getActiveUser() {
 
 const emptyEquip = (): Equip => ({ weapon: null, helm: null, armor: null, boots: null, trinket: null });
 
+const emptyClass = (): ClassProgress => ({ rebirth: 0, level: 1, xp: 0, attrs: {}, unspent: 0, equip: emptyEquip() });
+
 export function defaultSave(): SaveData {
   const classes = {} as Record<BaseClassId, ClassProgress>;
-  for (const c of CLASS_ORDER) {
-    classes[c] = { rebirths: 0, unlocked: [c], forms: { [c]: { xp: 0, stars: 0 } }, equip: emptyEquip() };
-  }
+  for (const c of CLASS_ORDER) classes[c] = emptyClass();
   return {
     gold: 150, scrap: 0, runs: 0, wins: 0, bestTime: 0, bestKills: 0, totalKills: 0, muted: false, selected: 'squire',
     selectedMap: 'forest', created: Date.now(), classes, shop: {}, inventory: [], mapStats: {},
@@ -89,7 +92,7 @@ function normalizeItem(it: Item): Item {
 
 export function normalizeSave(raw: unknown): SaveData {
   const base = defaultSave();
-  const d = (raw && typeof raw === 'object' ? raw : {}) as Partial<SaveData>;
+  const d = (raw && typeof raw === 'object' ? raw : {}) as Partial<SaveData> & { classes?: Record<string, any> }; // eslint-disable-line @typescript-eslint/no-explicit-any
   const out: SaveData = {
     ...base,
     ...d,
@@ -98,20 +101,38 @@ export function normalizeSave(raw: unknown): SaveData {
     inventory: Array.isArray(d.inventory) ? d.inventory.filter(validItem).map(normalizeItem) : [],
   };
   for (const c of CLASS_ORDER) {
-    const src = d.classes?.[c];
+    const src = d.classes?.[c] as any; // eslint-disable-line @typescript-eslint/no-explicit-any
     if (src) {
-      out.classes[c] = {
-        rebirths: src.rebirths || 0,
-        unlocked: src.unlocked && src.unlocked.length ? src.unlocked : [c],
-        forms: { ...(src.forms || {}) },
-        equip: { ...emptyEquip(), ...(src.equip || {}) },
-      };
-      if (!out.classes[c].forms[c]) out.classes[c].forms[c] = { xp: 0, stars: 0 };
+      const cp = emptyClass();
+      // new-style fields
+      if (typeof src.level === 'number') cp.level = Math.max(1, Math.floor(src.level));
+      if (typeof src.xp === 'number') cp.xp = Math.max(0, Math.floor(src.xp));
+      if (typeof src.rebirth === 'number') cp.rebirth = Math.max(0, Math.min(3, Math.floor(src.rebirth)));
+      if (src.attrs && typeof src.attrs === 'object') {
+        for (const a of ATTR_ORDER) {
+          const v = (src.attrs as AttrLevels)[a];
+          if (typeof v === 'number' && v > 0) cp.attrs[a] = Math.min(20000, Math.floor(v));
+        }
+      }
+      if (typeof src.unspent === 'number') cp.unspent = Math.max(0, Math.floor(src.unspent));
+      // legacy migration: old rank xp / stars / branch rebirths -> character level
+      if (typeof src.level !== 'number') {
+        const forms = src.forms || {};
+        let best = 0;
+        for (const f of Object.values(forms) as { xp?: number }[]) best = Math.max(best, f?.xp || 0);
+        const legacyLevel = Math.min(100, 1 + Math.floor(best / 260) + (src.rebirths || 0) * 8);
+        cp.level = legacyLevel;
+        cp.rebirth = 0;
+        cp.unspent = legacyLevel * 5;
+      }
+      cp.equip = { ...emptyEquip(), ...(src.equip || {}) };
+      out.classes[c] = cp;
     }
   }
   const ids = new Set(out.inventory.map((i) => i.id));
   for (const c of CLASS_ORDER) for (const s of SLOTS) if (out.classes[c].equip[s] && !ids.has(out.classes[c].equip[s]!)) out.classes[c].equip[s] = null;
   if (!FORMS[out.selected]) out.selected = 'squire';
+  if (!CLASS_ORDER.includes(out.selected as BaseClassId)) out.selected = 'squire';
   if (!MAP_ORDER.includes(out.selectedMap)) out.selectedMap = 'forest';
   if (typeof out.scrap !== 'number') out.scrap = 0;
   const mapStats: Record<string, MapProgress> = {};
@@ -163,77 +184,87 @@ export function hasProgress(s: SaveData | null): boolean {
   return !!s && (s.runs > 0 || s.inventory.length > 0 || s.gold !== 150 || Object.keys(s.shop).length > 0);
 }
 
-// ---------------------------------------------------------------- forms / rebirth
-export function formProgress(s: SaveData, formId: string): FormProgress {
-  const f = FORMS[formId];
-  const cp = s.classes[f.cls];
-  const ex = cp.forms[formId];
-  if (ex) return ex;
-  const d: FormProgress = { xp: 0, stars: 0 };
-  if (cp.unlocked.includes(formId)) cp.forms[formId] = d;
-  return d;
+// ---------------------------------------------------------------- character level / rebirth
+// Persistent character level lives OUTSIDE maps (the in-map level is separate
+// and unlimited). Each level grants 5 attribute points. At the level cap the
+// character can enter Rebirth: level resets to 1, attributes reset, and the
+// character starts with 100/300/500 points with the cap raised.
+
+export const REBIRTH_CAP = [100, 200, 300, 500];
+export const REBIRTH_START = [0, 100, 300, 500];
+export const POINTS_PER_LEVEL = 5;
+
+export function levelCap(rebirth: number): number {
+  return REBIRTH_CAP[Math.max(0, Math.min(3, rebirth))];
 }
 
-export function isUnlocked(s: SaveData, formId: string): boolean {
-  const f = FORMS[formId];
-  return s.classes[f.cls].unlocked.includes(formId);
+export function charXpFor(level: number): number {
+  return Math.floor(20 + level * 4 + level * level * 0.08);
 }
 
-export function isMaxRank(s: SaveData, formId: string): boolean {
-  return formProgress(s, formId).xp >= MAX_RANK_XP;
+export function charProgress(s: SaveData, cls: BaseClassId): ClassProgress {
+  return s.classes[cls];
 }
 
-export type RebirthAction =
-  | { kind: 'none'; reason: string }
-  | { kind: 'rebirth'; cost: number; branches: string[] }
-  | { kind: 'transcend'; cost: number };
+export interface RebirthInfo {
+  can: boolean;
+  reason: string;
+  rebirth: number;
+  next: number; // rebirth index after entering (rebirth + 1)
+  starting: number; // attribute points granted at rebirth
+  cap: number; // level cap after rebirth
+  atCap: boolean;
+}
 
-export function rebirthAction(s: SaveData, formId: string): RebirthAction {
-  const f = FORMS[formId];
-  const cp = s.classes[f.cls];
-  const prog = formProgress(s, formId);
-  if (f.tier === 0) {
-    const locked = CLASSES[f.cls].branches.filter((b) => !cp.unlocked.includes(b));
-    if (locked.length === 0) return { kind: 'none', reason: 'Both reborn paths unlocked' };
-    return { kind: 'rebirth', cost: rebirthCost(cp.rebirths), branches: locked };
+export function rebirthInfo(s: SaveData, cls: BaseClassId): RebirthInfo {
+  const cp = charProgress(s, cls);
+  const cap = levelCap(cp.rebirth);
+  const atCap = cp.level >= cap;
+  if (cp.rebirth >= 3) return { can: false, reason: 'Final rebirth reached', rebirth: cp.rebirth, next: 3, starting: 0, cap, atCap };
+  if (!atCap) return { can: false, reason: `Reach level ${cap} first`, rebirth: cp.rebirth, next: cp.rebirth + 1, starting: REBIRTH_START[cp.rebirth + 1], cap: levelCap(cp.rebirth + 1), atCap };
+  return { can: true, reason: '', rebirth: cp.rebirth, next: cp.rebirth + 1, starting: REBIRTH_START[cp.rebirth + 1], cap: levelCap(cp.rebirth + 1), atCap };
+}
+
+// Award character xp (granted at map completion). Returns levels gained.
+export function awardCharXp(s: SaveData, cls: BaseClassId, amount: number): number {
+  const cp = charProgress(s, cls);
+  const cap = levelCap(cp.rebirth);
+  cp.xp += Math.max(0, Math.round(amount));
+  let gained = 0;
+  while (cp.level < cap && cp.xp >= charXpFor(cp.level)) {
+    cp.xp -= charXpFor(cp.level);
+    cp.level += 1;
+    cp.unspent += POINTS_PER_LEVEL;
+    gained++;
   }
-  if (prog.stars >= MAX_STARS) return { kind: 'none', reason: 'Fully transcended' };
-  return { kind: 'transcend', cost: transcendCost(prog.stars) };
+  if (cp.level >= cap) cp.xp = Math.min(cp.xp, charXpFor(cap) - 1);
+  return gained;
 }
 
-export function doRebirth(s: SaveData, formId: string, branch?: string): boolean {
-  const act = rebirthAction(s, formId);
-  if (act.kind === 'none') return false;
-  if (!isMaxRank(s, formId) || s.gold < act.cost) return false;
-  const f = FORMS[formId];
-  const cp = s.classes[f.cls];
-  const prog = formProgress(s, formId);
-  if (act.kind === 'rebirth') {
-    if (!branch || !act.branches.includes(branch)) return false;
-    s.gold -= act.cost;
-    prog.xp = 0;
-    cp.rebirths += 1;
-    cp.unlocked.push(branch);
-    cp.forms[branch] = { xp: 0, stars: 0 };
-    s.selected = branch;
-  } else {
-    s.gold -= act.cost;
-    prog.xp = 0;
-    prog.stars += 1;
-    cp.rebirths += 1;
-  }
-  writeSave(s);
+export function spendAttr(s: SaveData, cls: BaseClassId, attr: AttrId): boolean {
+  const cp = charProgress(s, cls);
+  if (cp.unspent <= 0) return false;
+  cp.unspent -= 1;
+  cp.attrs[attr] = (cp.attrs[attr] || 0) + 1;
   return true;
 }
 
-export const TRAIN_COST = 120;
-export const TRAIN_XP = 110;
-export function train(s: SaveData, formId: string): boolean {
-  if (s.gold < TRAIN_COST) return false;
-  const prog = formProgress(s, formId);
-  if (prog.xp >= MAX_RANK_XP) return false;
-  s.gold -= TRAIN_COST;
-  prog.xp = Math.min(MAX_RANK_XP, prog.xp + TRAIN_XP);
+export function totalAttrs(cp: ClassProgress): number {
+  let n = cp.unspent;
+  for (const a of ATTR_ORDER) n += cp.attrs[a] || 0;
+  return n;
+}
+
+// Enter rebirth: level and attributes reset, character starts with bonus points.
+export function doRebirth(s: SaveData, cls: BaseClassId): boolean {
+  const info = rebirthInfo(s, cls);
+  if (!info.can) return false;
+  const cp = charProgress(s, cls);
+  cp.rebirth = info.next;
+  cp.level = 1;
+  cp.xp = 0;
+  cp.attrs = {};
+  cp.unspent = info.starting;
   writeSave(s);
   return true;
 }
@@ -249,18 +280,6 @@ export function buyShop(s: SaveData, id: string): boolean {
   s.shop[id] = lvl + 1;
   writeSave(s);
   return true;
-}
-
-export function startWeaponLevel(stars: number): number {
-  return 1 + (stars >= 2 ? 1 : 0) + (stars >= 4 ? 1 : 0);
-}
-
-export function legacyBonus(s: SaveData, formId: string): number {
-  const f = FORMS[formId];
-  const cp = s.classes[f.cls];
-  const prog = formProgress(s, formId);
-  const rank = rankFromXp(prog.xp);
-  return (rank - 1) * 0.02 + prog.stars * 0.08 + cp.rebirths * 0.04;
 }
 
 // ---------------------------------------------------------------- gear
@@ -331,7 +350,7 @@ export function salvageMany(s: SaveData, maxRarity: number): { count: number; sc
 export function addItems(s: SaveData, items: Item[]): { kept: number; autoScrap: number } {
   let kept = 0, autoScrap = 0;
   for (const it of items) {
-    if (s.inventory.length < INV_CAP) { s.inventory.push(it); kept++; }
+    if (s.inventory.length < invCap(s)) { s.inventory.push(it); kept++; }
     else autoScrap += salvageValue(it);
   }
   s.scrap += autoScrap;
@@ -344,9 +363,7 @@ export function buildStats(s: SaveData, formId: string): BaseStats {
   const st: BaseStats = { ...DEFAULT_STATS, ...cls.base };
   for (const k of Object.keys(form.mul) as (keyof BaseStats)[]) st[k] *= form.mul[k]!;
   for (const k of Object.keys(form.add) as (keyof BaseStats)[]) st[k] += form.add[k]!;
-  const b = legacyBonus(s, formId);
-  st.might *= 1 + b;
-  st.maxHp *= 1 + b;
+  applyAttrs(st, s.classes[form.cls].attrs);
   for (const def of SHOP) {
     const l = s.shop[def.id] || 0;
     if (l > 0) def.apply(st, l);
@@ -367,10 +384,10 @@ export interface RunResult {
 }
 
 export interface RunReward {
-  classXp: number;
+  charXp: number;
+  levelsGained: number;
   gold: number;
-  rankBefore: number;
-  rankAfter: number;
+  levelAfter: number;
   newBest: boolean;
   loot: Item[];
   kept: number;
@@ -381,11 +398,13 @@ export interface RunReward {
 
 export function applyRun(s: SaveData, r: RunResult): RunReward {
   const map = mapDef(r.mapId);
-  const prog = formProgress(s, r.formId);
-  const rankBefore = rankFromXp(prog.xp);
-  let classXp = Math.round((r.time / 4 + r.kills * 0.25 + r.level * 3) * map.xpMul);
-  if (r.win) classXp *= 2;
-  prog.xp = Math.min(MAX_RANK_XP, prog.xp + classXp);
+  let charXp = Math.round((r.time / 1.5 + r.kills * 0.8 + r.level * 8) * map.xpMul);
+  if (r.win) charXp *= 2;
+  const cls = FORMS[r.formId].cls;
+  // Wisdom grants an experience bonus
+  const wis = s.classes[cls].attrs.wis || 0;
+  charXp = Math.round(charXp * (1 + 0.0003 * wis));
+  const levelsGained = awardCharXp(s, cls, charXp);
   const ms = s.mapStats[r.mapId] ?? { wins: 0, bestTime: 0, bestKills: 0 };
   const firstClear = r.win && ms.wins === 0;
   let gold = r.gold + (r.win ? 250 : 0);
@@ -405,5 +424,5 @@ export function applyRun(s: SaveData, r: RunResult): RunReward {
   s.mapStats[r.mapId] = ms;
   const { kept, autoScrap } = addItems(s, r.loot || []);
   writeSave(s);
-  return { classXp, gold, rankBefore, rankAfter: rankFromXp(prog.xp), newBest, loot: r.loot || [], kept, autoScrap, firstClear, mapId: r.mapId };
+  return { charXp, levelsGained, gold, levelAfter: s.classes[cls].level, newBest, loot: r.loot || [], kept, autoScrap, firstClear, mapId: r.mapId };
 }

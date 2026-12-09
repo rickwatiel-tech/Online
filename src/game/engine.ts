@@ -13,8 +13,9 @@ import {
   WEAPONS,
   WeaponDef,
   weaponLevelText,
+  weaponPower,
 } from './data';
-import { RunResult, SaveData, buildStats, formProgress, startWeaponLevel } from './meta';
+import { RunResult, SaveData, buildStats } from './meta';
 import { MapDef, mapDef } from './maps';
 import { sfx } from './audio';
 import { Item, RARITIES, generateItem } from './gear';
@@ -413,9 +414,9 @@ export class Game {
     this.form = FORMS[opts.formId];
     this.cls = CLASSES[this.form.cls];
     this.perk = this.form.perk.id;
-    this.tier = this.form.tier;
-    this.stars = formProgress(save, opts.formId).stars;
-    this.power = 1 + 0.3 * this.tier + 0.08 * this.stars;
+    this.tier = save.classes[this.form.cls]?.rebirth || 0;
+    this.stars = 0;
+    this.power = 1;
     this.metaStats = buildStats(save, opts.formId);
     this.stats = { ...this.metaStats };
     this.rerolls = save.shop['s_reroll'] || 0;
@@ -424,7 +425,7 @@ export class Game {
       x: 0, y: 0, vx: 0, vy: 0, face: 1, faceSm: 1, aim: 0, hp: 1, maxHp: 1, iframes: 0, invuln: 0, hurt: 0,
       walkT: 0, moving: false, cast: 0, hidden: false, boost: 0, aegisCd: 0, dustT: 0, dashT: 0, dashCd: 0,
     };
-    const sl = startWeaponLevel(this.stars);
+    const sl = 1;
     for (const id of this.form.start) {
       const w = this.addWeapon(id);
       for (let i = 1; i < sl; i++) this.levelWeapon(w);
@@ -608,9 +609,16 @@ export class Game {
 
   roll(w: WeaponState | null, dmg: number, critBonus = 0): { d: number; crit: boolean } {
     let d = dmg;
-    if (w && this.perk === 'deadeye' && this.isProjKind(w)) d *= 1.25;
+    if (w) {
+      const pw = weaponPower(w.def.id);
+      d *= pw === 'magic' ? this.stats.magic : pw === 'support' ? this.stats.support : this.stats.phys;
+      if (this.perk === 'deadeye' && this.isProjKind(w)) d *= 1.25;
+    }
     const crit = rand() < this.stats.luck + critBonus;
-    if (crit) d *= this.perk === 'execute' ? this.stats.critDmg + 1 : this.stats.critDmg;
+    if (crit) {
+      d *= this.perk === 'execute' ? this.stats.critDmg + 1 : this.stats.critDmg;
+      if (rand() < Math.min(0.5, this.stats.doubleCrit)) d *= this.stats.critDmg;
+    }
     return { d, crit };
   }
 
@@ -696,23 +704,22 @@ export class Game {
     if (!e.boss) this.p({ x: e.x, y: e.y, vx: 0, vy: -26, life: 0.7, s0: 5, s1: 0, color: '#9fd8ff', drag: 1, shape: 0 });
     this.p({ x: e.x, y: e.y + e.r * 0.5, life: 0.4, s0: e.r * 0.8, s1: e.r * 2, color: '#000000', shape: 3, add: false, a: 0.3 });
     sfx('kill');
-    this.dropGem(e.x, e.y, e.xp);
+    // Kills grant experience and gold automatically — no pickups needed.
+    this.gainXp(e.xp);
+    this.gold += e.xp * 0.3 * this.stats.greed;
     this.onKillExtras(e);
-    const gr = this.stats.greed;
-    if (rand() < 0.07 * (e.elite ? 5 : 1) + 0.003) this.dropPickup('coin', e.x + rr(-8, 8), e.y + rr(-8, 8), Math.max(1, Math.round((1 + Math.floor(this.time / 150)) * gr)));
     const rnd = rand();
     if (rnd < 0.004) this.dropPickup('heart', e.x, e.y, 0);
-    else if (rnd < 0.0065) this.dropPickup('magnet', e.x, e.y, 0);
-    else if (rnd < 0.0085) this.dropPickup('bomb', e.x, e.y, 0);
+    else if (rnd < 0.0055) this.dropPickup('bomb', e.x, e.y, 0);
     if (e.elite) {
       this.dropPickup('chest', e.x, e.y, 1);
-      for (let i = 0; i < 5; i++) this.dropPickup('coin', e.x + rr(-24, 24), e.y + rr(-24, 24), Math.round(3 * gr));
+      this.gold += Math.round(10 * this.stats.greed);
     }
     if (e.boss) {
       this.dropPickup('chest', e.x - 20, e.y, 2);
       this.dropPickup('chest', e.x + 20, e.y, 2);
       this.dropPickup('heart', e.x, e.y + 24, 0);
-      for (let i = 0; i < 12; i++) this.dropPickup('coin', e.x + rr(-60, 60), e.y + rr(-60, 60), Math.round(8 * gr));
+      this.gold += Math.round(40 * this.stats.greed);
       this.addFx('ring', e.x, e.y, 0.9, { size: 280, c1: col, c2: '#fff' });
       this.shake = 14;
       this.slowT = 0.9;
@@ -730,23 +737,22 @@ export class Game {
     }
   }
 
-  private dropGem(x: number, y: number, v: number) {
-    let gems = 0;
-    for (const p of this.pickups) if (p.kind === 'gem') gems++;
-    if (gems > 420) { this.gainXp(v); return; }
-    this.dropPickup('gem', x + rr(-6, 6), y + rr(-6, 6), v);
-  }
-
   dropPickup(kind: Pickup['kind'], x: number, y: number, v: number) {
     this.pickups.push({ kind, x, y, v, t: 0, pulled: false, speed: 0, z: 0, zv: kind === 'gem' ? rr(40, 90) : rr(90, 150) });
   }
 
+  // Healing effects scale with Wisdom (healMul).
+  heal(n: number) {
+    const P = this.player;
+    if (n <= 0 || P.hp <= 0) return;
+    P.hp = Math.min(P.maxHp, P.hp + n * (1 + this.stats.healMul));
+  }
+
     private onKillExtras(e: Enemy) {
     const st = this.stats;
-    const P = this.player;
     if (st.lifesteal > 0 && this.time - this.lastLeech > 0.25 && rand() < st.lifesteal) {
       this.lastLeech = this.time;
-      P.hp = Math.min(P.maxHp, P.hp + 3);
+      this.heal(3);
       this.p({ x: e.x, y: e.y, vx: 0, vy: -34, life: 0.6, s0: 6, s1: 0, color: '#ff4a6a' });
     }
     let n = 0, min = 0;
@@ -800,7 +806,7 @@ export class Game {
   }
 
   gainXp(v: number) {
-    this.xp += v * this.stats.growth;
+    this.xp += v * this.stats.growth * (1 + this.stats.xpGain);
     while (this.xp >= this.xpNext) {
       this.xp -= this.xpNext;
       this.level++;
@@ -825,7 +831,12 @@ export class Game {
       this.burst(P.x, P.y - 20, 10, this.form.palette.glow, { speed: 140, life: 0.5, size: 4 });
       return;
     }
-    const dmg = Math.max(1, Math.round(Math.max(Math.ceil(raw * 0.3), raw - this.stats.armor) * (1 - Math.min(0.6, this.stats.resist))));
+    let dmg = Math.max(1, Math.round(Math.max(Math.ceil(raw * 0.3), raw - this.stats.armor) * (1 - Math.min(0.6, this.stats.resist))));
+    // Block: chance to halve incoming damage (Strength/Alacrity/Luck).
+    if (this.stats.block > 0 && rand() < Math.min(0.35, this.stats.block)) {
+      dmg = Math.max(1, Math.round(dmg * 0.5));
+      this.text(P.x, P.y - 70, 'BLOCK', '#8fd8ff', 14);
+    }
     P.hp -= dmg;
     P.iframes = 0.65;
     P.hurt = 0.3;
@@ -1112,7 +1123,7 @@ export class Game {
     this.regenAcc += this.stats.regen * dt;
     if (this.regenAcc >= 1) {
       this.regenAcc -= 1;
-      P.hp = Math.min(P.maxHp, P.hp + 1);
+      this.heal(1);
     }
     this.ultCd -= dt;
     if (this.wantUlt) {
@@ -2631,7 +2642,7 @@ export class Game {
         }
         const d = Math.hypot(p.vx, p.vy) || 1;
         this.hitEnemy(e, p.dmg, { crit: p.crit, kx: p.vx / d, ky: p.vy / d, kb: p.kb, src: 'weapon', color: p.c1, burn: p.burn ? p.dmg * 0.4 : 0 });
-        if (p.style === 'wave') this.player.hp = Math.min(this.player.maxHp, this.player.hp + 0.5);
+        if (p.style === 'wave') this.heal(0.5);
         if (p.style !== 'fireball') this.burst(p.x, p.y, 3, p.c1, { speed: 120, life: 0.25, size: 2.4, shape: 1, ang: Math.atan2(-p.vy, -p.vx), spread: 1.4 });
         if (p.explode > 0) { this.explodeProj(p); dead = true; break; }
         if (p.bounce > 0) {

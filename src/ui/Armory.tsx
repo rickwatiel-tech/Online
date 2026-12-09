@@ -26,7 +26,7 @@ export function Armory({ save, mutate, onBack }: Props) {
   const [note, setNote] = useState<string>('');
 
   const cp = save.classes[cls];
-  const topForm = cp.unlocked[cp.unlocked.length - 1];
+  const topForm = cls;
   const gear = useMemo(() => aggregateGear(equippedItems(save, cls)), [save, cls]);
   const sel = selId ? findItem(save, selId) ?? null : null;
 
@@ -103,7 +103,7 @@ export function Armory({ save, mutate, onBack }: Props) {
         {/* class tabs */}
         <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
           {CLASS_ORDER.map((c) => {
-            const top = save.classes[c].unlocked[save.classes[c].unlocked.length - 1];
+            const top = c;
             const n = equippedItems(save, c).length;
             return (
               <button

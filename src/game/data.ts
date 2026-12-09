@@ -23,6 +23,15 @@ export interface BaseStats {
   knockback: number;
   pierce: number;
   ultCd: number;
+  // attribute-driven (see ATTRS / applyAttrs)
+  phys: number; // physical damage multiplier
+  magic: number; // magical / elemental damage multiplier
+  support: number; // support-skill power multiplier
+  block: number; // chance to halve incoming damage
+  doubleCrit: number; // chance a crit deals double crit damage
+  healMul: number; // healing received multiplier bonus
+  xpGain: number; // experience gain bonus
+  find: number; // item rarity bonus
 }
 
 export const DEFAULT_STATS: BaseStats = {
@@ -48,7 +57,66 @@ export const DEFAULT_STATS: BaseStats = {
   knockback: 1,
   pierce: 0,
   ultCd: 1,
+  phys: 1,
+  magic: 1,
+  support: 1,
+  block: 0,
+  doubleCrit: 0,
+  healMul: 0,
+  xpGain: 0,
+  find: 0,
 };
+
+// ---------- Attributes ----------
+// Seven core attributes. Per-point effects are deliberately tiny — end-game
+// characters bank thousands of points across rebirths.
+
+export type AttrId = 'str' | 'agi' | 'con' | 'lck' | 'int' | 'wis' | 'cha';
+
+export interface AttrDef {
+  id: AttrId;
+  name: string;
+  short: string;
+  icon: string;
+  color: string;
+  desc: string;
+  per: string; // "per point" summary shown in UI
+}
+
+export const ATTR_ORDER: AttrId[] = ['str', 'agi', 'con', 'lck', 'int', 'wis', 'cha'];
+
+export const ATTRS: Record<AttrId, AttrDef> = {
+  str: { id: 'str', name: 'Power', short: 'STR', icon: 'sword', color: '#ff7a5c', desc: 'Increases physical attack damage.', per: '+0.25% physical damage' },
+  agi: { id: 'agi', name: 'Alacrity', short: 'AGI', icon: 'wind', color: '#7fe3ff', desc: 'Improves physical accuracy, evasion, critical hit chance and blocking.', per: '+0.015% crit / dodge / block' },
+  con: { id: 'con', name: 'Health', short: 'CON', icon: 'heart', color: '#ff6a8a', desc: 'Increases maximum HP, physical defense and health recovery.', per: '+0.5 HP, +0.025 armor, +0.008 HP/s' },
+  lck: { id: 'lck', name: 'Luck', short: 'LCK', icon: 'clover', color: '#7dff8a', desc: 'Improves accuracy, double critical hit chance and certain defensive capabilities.', per: '+0.01% crit, +0.015% double crit, +0.01% block' },
+  int: { id: 'int', name: 'Knowledge', short: 'INT', icon: 'bookopen', color: '#b09aff', desc: 'Increases magical and elemental attack damage.', per: '+0.25% magical damage' },
+  wis: { id: 'wis', name: 'Wisdom', short: 'WIS', icon: 'crown', color: '#ffd166', desc: 'Improves magical resistance, status resistance, healing effectiveness and experience bonuses.', per: '+0.03% resist, +0.1% healing, +0.03% XP' },
+  cha: { id: 'cha', name: 'Charisma', short: 'CHA', icon: 'sparkle', color: '#ff9ad8', desc: 'Cooldowns, skill effect duration and power of support skills.', per: '-0.015% cooldowns, +0.03% duration, +0.05% support' },
+};
+
+export type AttrLevels = Partial<Record<AttrId, number>>;
+
+// Apply attribute levels onto stats. Effects are small and additive/multiplied
+// exactly as described in ATTRS.per.
+export function applyAttrs(s: BaseStats, attrs: AttrLevels) {
+  const g = (id: AttrId) => attrs[id] || 0;
+  s.phys += 0.0025 * g('str');
+  s.magic += 0.0025 * g('int');
+  s.luck += 0.00015 * g('agi') + 0.0001 * g('lck');
+  s.dodge += 0.00015 * g('agi');
+  s.block += 0.00015 * g('agi') + 0.0001 * g('lck');
+  s.doubleCrit += 0.00015 * g('lck');
+  s.maxHp += 0.5 * g('con');
+  s.armor += 0.025 * g('con');
+  s.regen += 0.008 * g('con');
+  s.resist += 0.0003 * g('wis');
+  s.healMul += 0.001 * g('wis');
+  s.xpGain += 0.0003 * g('wis');
+  s.cooldown *= 1 - 0.00015 * g('cha');
+  s.duration *= 1 + 0.0003 * g('cha');
+  s.support += 0.0005 * g('cha');
+}
 
 export type BaseClassId = 'squire' | 'mage' | 'thief' | 'archer' | 'priest' | 'summoner';
 export const CLASS_ORDER: BaseClassId[] = ['squire', 'mage', 'thief', 'archer', 'priest', 'summoner'];
@@ -365,6 +433,17 @@ export interface WeaponDef {
 }
 
 const W = (w: WeaponDef) => w;
+
+// Which attribute scales each weapon's damage: Power (STR) for physical,
+// Knowledge (INT) for magic/elemental, Charisma (CHA) for support skills.
+export type WeaponPower = 'phys' | 'magic' | 'support';
+const MAGIC_WEAPONS = new Set(['fireball', 'lightning', 'frost', 'meteor', 'thunder', 'arcane', 'blackhole', 'smite', 'tome', 'cross', 'lightwave', 'halo', 'summon', 'phantom', 'roots']);
+const SUPPORT_WEAPONS = new Set(['banner', 'aura', 'sanctuary']);
+export function weaponPower(id: string): WeaponPower {
+  if (MAGIC_WEAPONS.has(id)) return 'magic';
+  if (SUPPORT_WEAPONS.has(id)) return 'support';
+  return 'phys';
+}
 export const WEAPONS: Record<string, WeaponDef> = {
   slash: W({ id: 'slash', name: 'Crescent Slash', desc: 'Sweeps a wide blade arc at the nearest foe, then swings back.', kind: 'Melee', color: '#dff0ff', color2: '#4f9dff', icon: 'sword', dmg: 17, cd: 1.45, amount: 1, area: 105, speed: 0, dur: 0, pierce: 0, growth: ['dmg', 'area', 'amt', 'cd', 'dmg', 'area'] }),
   shield: W({ id: 'shield', name: 'Guardian Shield', desc: 'Spectral shields orbit you, battering foes on contact.', kind: 'Orbit', color: '#b6dcff', color2: '#3b6fd8', icon: 'shield', dmg: 10, cd: 1.6, amount: 2, area: 82, speed: 3.2, dur: 4, pierce: 0, growth: ['amt', 'dmg', 'dur', 'amt', 'area', 'dmg'] }),
@@ -427,9 +506,12 @@ export function weaponLevelText(def: WeaponDef, level: number): string {
 }
 
 // ---------- Passives ----------
+// In-map passive choices grant ATTRIBUTE increases that last only for the
+// current map (per design: passives never persist between runs).
 
 export interface PassiveDef {
   id: string;
+  attr: AttrId;
   name: string;
   desc: string;
   icon: string;
@@ -438,30 +520,28 @@ export interface PassiveDef {
   color: string;
 }
 
+const attrTraining = (attr: AttrId): PassiveDef => {
+  const a = ATTRS[attr];
+  return {
+    id: 'p_' + attr,
+    attr,
+    name: a.name + ' Training',
+    desc: '+' + 2 + ' ' + a.short + ' for this map (' + a.per + ' each)',
+    icon: a.icon,
+    max: 5,
+    color: a.color,
+    apply: (s, l) => applyAttrs(s, { [attr]: 2 * l }),
+  };
+};
+
 export const PASSIVES: Record<string, PassiveDef> = {
-  power: { id: 'power', name: 'Vigor Crystal', desc: '+10% damage', icon: 'gem', max: 5, color: '#ff6a6a', apply: (s, l) => { s.might += 0.1 * l; } },
-  plate: { id: 'plate', name: 'Iron Plate', desc: '+1 armor', icon: 'shield', max: 5, color: '#9fb4d4', apply: (s, l) => { s.armor += l; } },
-  heart: { id: 'heart', name: 'Life Vessel', desc: '+20 max health', icon: 'heart', max: 5, color: '#ff5a7a', apply: (s, l) => { s.maxHp += 20 * l; } },
-  ring: { id: 'ring', name: 'Regen Ring', desc: '+0.5 health / sec', icon: 'ring', max: 5, color: '#ff9ab0', apply: (s, l) => { s.regen += 0.5 * l; } },
-  boots: { id: 'boots', name: 'Winged Boots', desc: '+8% move speed', icon: 'boot', max: 5, color: '#7fe3ff', apply: (s, l) => { s.speed *= 1 + 0.08 * l; } },
-  tomep: { id: 'tomep', name: 'Arcane Codex', desc: '-8% cooldowns', icon: 'bookopen', max: 5, color: '#b09aff', apply: (s, l) => { s.cooldown *= 1 - 0.08 * l; } },
-  lens: { id: 'lens', name: 'Sage Lens', desc: '+10% area', icon: 'eye', max: 5, color: '#ffd166', apply: (s, l) => { s.area += 0.1 * l; } },
-  charm: { id: 'charm', name: 'Swift Charm', desc: '+10% projectile speed', icon: 'wind', max: 5, color: '#a6ffcf', apply: (s, l) => { s.projSpeed += 0.1 * l; } },
-  magnet: { id: 'magnet', name: 'Soul Magnet', desc: '+30 pickup range', icon: 'magnet', max: 5, color: '#ff8ad8', apply: (s, l) => { s.magnet += 30 * l; } },
-  clover: { id: 'clover', name: 'Lucky Clover', desc: '+5% critical chance', icon: 'clover', max: 5, color: '#7dff8a', apply: (s, l) => { s.luck += 0.05 * l; } },
-  crown: { id: 'crown', name: 'Ancient Crown', desc: '+8% experience', icon: 'crown', max: 5, color: '#ffd54a', apply: (s, l) => { s.growth += 0.08 * l; } },
-  hourglass: { id: 'hourglass', name: 'Hourglass', desc: '+12% effect duration', icon: 'hourglass', max: 5, color: '#ffc27a', apply: (s, l) => { s.duration += 0.12 * l; } },
-  sigil: { id: 'sigil', name: 'Twin Sigil', desc: '+1 amount to all weapons', icon: 'copy', max: 2, color: '#ffffff', apply: (s, l) => { s.amount += l; } },
-  critdmg: { id: 'critdmg', name: "Assassin's Edge", desc: '+20% critical damage', icon: 'knife', max: 5, color: '#ff8a4a', apply: (s, l) => { s.critDmg += 0.2 * l; } },
-  lifesteal: { id: 'lifesteal', name: 'Vampiric Fang', desc: '+4% chance to heal 3 HP on kill', icon: 'droplets', max: 5, color: '#ff3a5a', apply: (s, l) => { s.lifesteal += 0.04 * l; } },
-  thorns: { id: 'thorns', name: 'Thorn Mail', desc: 'Getting hit damages nearby foes', icon: 'sprout', max: 5, color: '#7dff7a', apply: (s, l) => { s.thorns += 14 * l; } },
-  dodge: { id: 'dodge', name: 'Wind Veil', desc: '+4% chance to dodge attacks', icon: 'ghost', max: 5, color: '#b8e8ff', apply: (s, l) => { s.dodge += 0.04 * l; } },
-  resist: { id: 'resist', name: 'Stoneskin', desc: '-5% damage taken', icon: 'mountain', max: 5, color: '#c8b090', apply: (s, l) => { s.resist += 0.05 * l; } },
-  knock: { id: 'knock', name: 'Titan Gauntlet', desc: '+20% knockback', icon: 'fist', max: 5, color: '#ffb066', apply: (s, l) => { s.knockback += 0.2 * l; } },
-  pierce: { id: 'pierce', name: 'Hawk Feather', desc: '+1 pierce / chain jump', icon: 'feather', max: 3, color: '#a8ffd8', apply: (s, l) => { s.pierce += l; } },
-  purse: { id: 'purse', name: 'Gilded Purse', desc: '+15% gold found', icon: 'wallet', max: 5, color: '#ffd54a', apply: (s, l) => { s.greed += 0.15 * l; } },
-  ultcd: { id: 'ultcd', name: 'Soul Ember', desc: '-8% ultimate cooldown', icon: 'flame', max: 5, color: '#ff7a3a', apply: (s, l) => { s.ultCd *= 1 - 0.08 * l; } },
-  phoenix: { id: 'phoenix', name: 'Phoenix Feather', desc: 'Revive once with 60% health', icon: 'phoenix', max: 1, color: '#ffa24a', apply: () => {} },
+  p_str: attrTraining('str'),
+  p_agi: attrTraining('agi'),
+  p_con: attrTraining('con'),
+  p_lck: attrTraining('lck'),
+  p_int: attrTraining('int'),
+  p_wis: attrTraining('wis'),
+  p_cha: attrTraining('cha'),
 };
 
 // ---------- Enemies ----------
@@ -532,19 +612,12 @@ export interface ShopDef {
 }
 
 export const SHOP: ShopDef[] = [
-  { id: 's_might', name: 'Might', desc: '+5% damage per level', max: 5, cost: 120, icon: 'gem', apply: (s, l) => { s.might += 0.05 * l; } },
-  { id: 's_vital', name: 'Vitality', desc: '+10% max health per level', max: 5, cost: 100, icon: 'heart', apply: (s, l) => { s.maxHp *= 1 + 0.1 * l; } },
-  { id: 's_armor', name: 'Toughness', desc: '+1 armor per level', max: 3, cost: 220, icon: 'shield', apply: (s, l) => { s.armor += l; } },
-  { id: 's_regen', name: 'Recovery', desc: '+0.2 health/sec per level', max: 5, cost: 140, icon: 'ring', apply: (s, l) => { s.regen += 0.2 * l; } },
-  { id: 's_speed', name: 'Swiftness', desc: '+4% move speed per level', max: 4, cost: 130, icon: 'boot', apply: (s, l) => { s.speed *= 1 + 0.04 * l; } },
-  { id: 's_cd', name: 'Haste', desc: '-3% cooldowns per level', max: 5, cost: 200, icon: 'bookopen', apply: (s, l) => { s.cooldown *= 1 - 0.03 * l; } },
-  { id: 's_area', name: 'Reach', desc: '+5% area per level', max: 4, cost: 160, icon: 'eye', apply: (s, l) => { s.area += 0.05 * l; } },
-  { id: 's_magnet', name: 'Attraction', desc: '+15 pickup range per level', max: 4, cost: 90, icon: 'magnet', apply: (s, l) => { s.magnet += 15 * l; } },
-  { id: 's_growth', name: 'Wisdom', desc: '+5% experience per level', max: 5, cost: 150, icon: 'crown', apply: (s, l) => { s.growth += 0.05 * l; } },
-  { id: 's_luck', name: 'Fortune', desc: '+3% crit chance per level', max: 4, cost: 170, icon: 'clover', apply: (s, l) => { s.luck += 0.03 * l; } },
-  { id: 's_greed', name: 'Greed', desc: '+10% gold per level', max: 5, cost: 120, icon: 'coins', apply: (s, l) => { s.greed += 0.1 * l; } },
+  { id: 's_range', name: 'Far Reach', desc: '+3% skill & attack range per level', max: 5, cost: 130, icon: 'eye', apply: (s, l) => { s.area += 0.03 * l; } },
+  { id: 's_dodge', name: 'Evasion', desc: '+1% dodge chance per level', max: 5, cost: 150, icon: 'ghost', apply: (s, l) => { s.dodge += 0.01 * l; } },
+  { id: 's_rarity', name: "Fortune's Favor", desc: '+5% item rarity per level', max: 5, cost: 170, icon: 'clover', apply: (s, l) => { s.find += 0.05 * l; } },
+  { id: 's_bag', name: 'Extra Pockets', desc: '+8 inventory slots per level', max: 5, cost: 110, icon: 'wallet', apply: () => {} },
+  { id: 's_block', name: 'Bulwark', desc: '+1.5% block chance per level', max: 5, cost: 160, icon: 'shield', apply: (s, l) => { s.block += 0.015 * l; } },
   { id: 's_reroll', name: 'Reroll', desc: '+1 level-up reroll per level', max: 3, cost: 180, icon: 'dice', apply: () => {} },
-  { id: 's_revive', name: 'Second Chance', desc: 'Revive once per run', max: 1, cost: 900, icon: 'heart', apply: () => {} },
 ];
 
 export function shopCost(def: ShopDef, level: number): number {
