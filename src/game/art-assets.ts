@@ -88,6 +88,13 @@ for (const id of [
   'thief', 'assassin', 'phantom', 'archer', 'ranger', 'sharpshooter',
   'priest', 'bishop', 'inquisitor', 'summoner', 'beastcaller', 'spirittamer',
 ]) MANIFEST['form_' + id] = A + 'forms/form_' + id + '.png';
+// v3 character pack: painted hero art (select screen) + class icons
+for (const id of [
+  'squire', 'berserker', 'paladin', 'mage', 'stormcaller', 'pyromancer',
+  'thief', 'assassin', 'phantom', 'archer', 'ranger', 'sharpshooter',
+  'priest', 'bishop', 'inquisitor', 'summoner', 'beastcaller', 'spirittamer',
+]) MANIFEST['hero3_' + id] = A + 'hero3/hero3_' + id + '.png';
+for (const id of ['squire', 'mage', 'thief', 'archer', 'priest', 'summoner']) MANIFEST['clsicon_' + id] = A + 'icons3/clsicon_' + id + '.png';
 for (const id of ['wolf', 'fox', 'golem', 'griffin']) MANIFEST['pet_' + id] = A + 'pets/pet_' + id + '.png';
 MANIFEST.frame_0 = A + 'gear/frame_common.png';
 MANIFEST.frame_1 = A + 'gear/frame_rare.png';

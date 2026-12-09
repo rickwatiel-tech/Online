@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Backpack, Coins, Dumbbell, Lock, Play, RotateCcw, Sparkles, Zap } from 'lucide-react';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Backpack, ChevronRight, Coins, Dumbbell, Lock, Play, RotateCcw, Sparkles, Zap } from 'lucide-react';
 import {
   BaseClassId, CLASSES, CLASS_ORDER, FORMS, MAX_RANK, MAX_RANK_XP, MAX_STARS, WEAPONS, classForms, rankCost, rankFromXp, rankXp,
 } from '../game/data';
@@ -113,7 +113,10 @@ export function Hall({ save, mutate, onPlay, onBack, onArmory }: Props) {
                 >
                   <CharPreview formId={top} size={64} />
                   <div className="min-w-0">
-                    <div className="font-display text-sm font-bold text-white">{CLASSES[c].name}</div>
+                    <div className="flex items-center gap-1.5">
+                      <img src={'assets/icons3/clsicon_' + c + '.png'} alt="" className="h-4 w-4 object-contain" />
+                      <div className="font-display text-sm font-bold uppercase text-white">{CLASSES[c].name}</div>
+                    </div>
                     <div className="truncate text-[11px] text-slate-400">{CLASSES[c].role}</div>
                     <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-[#ffd54a]">
                       {cp.rebirths > 0 ? <><RotateCcw size={10} /> {cp.rebirths}</> : <span className="text-slate-500">Unreborn</span>}
@@ -126,48 +129,65 @@ export function Hall({ save, mutate, onPlay, onBack, onArmory }: Props) {
           </div>
 
           {/* preview */}
-          <Panel className="flex flex-col items-center p-4">
-            <div className="relative flex h-[260px] w-full items-center justify-center sm:h-[300px]">
-              <div className="absolute bottom-6 h-24 w-64 rounded-[50%] border border-white/10" style={{ background: `radial-gradient(ellipse, ${form.palette.glow}55, transparent 70%)`, animation: 'spin-slow 14s linear infinite' }} />
-              <CharPreview formId={formId} size={290} moving={false} locked={!unlocked} className="relative z-10" />
-              {!unlocked && (
-                <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 text-center">
-                  <Lock size={34} className="text-slate-300" />
-                  <div className="rounded-lg bg-black/60 px-3 py-1 text-xs font-semibold text-slate-200">Locked — unlock by rebirthing the {clsDef.name}</div>
-                </div>
-              )}
-            </div>
-            <div className="text-center">
-              <div className="font-display text-3xl font-black text-white">{form.name}</div>
-              <div className="font-display text-sm tracking-widest" style={{ color: form.palette.glow }}>{form.title}</div>
-              <div className="mt-1 flex items-center justify-center gap-2">
-                <span className={`rounded-md px-2 py-0.5 text-[10px] font-black tracking-wider ${form.tier ? 'bg-[#ffd54a] text-[#3a2400]' : 'bg-slate-600 text-white'}`}>{form.tier ? 'REBORN' : 'BASE CLASS'}</span>
-                {form.tier === 1 && <Stars n={prog.stars} />}
+          {/* hero card — REBORN style */}
+          <Panel className="flex flex-col overflow-hidden p-0 ring-[#b98a3a]/60" style={{ background: 'linear-gradient(160deg,#2b1b52 0%,#1c1236 100%)' }}>
+            <div className="flex flex-col items-center gap-2 p-5 sm:flex-row sm:items-stretch sm:gap-5">
+              {/* painted hero art on the golden ring */}
+              <div className="relative flex w-full shrink-0 items-end justify-center sm:w-[44%]">
+                <div className="pointer-events-none absolute bottom-[42px] h-24 w-52 rounded-[50%] blur-lg" style={{ background: `radial-gradient(ellipse, ${form.palette.glow}66, transparent 70%)` }} />
+                <div className="pointer-events-none absolute bottom-[44px] h-[62px] w-[210px] rounded-[50%] border-2 border-dashed border-[#e8b64c]/85 shadow-[0_0_18px_rgba(232,182,76,0.35)]" />
+                <img
+                  src={'assets/hero3/hero3_' + formId + '.png'}
+                  alt={form.name}
+                  className="relative z-10 max-h-[290px] object-contain drop-shadow-[0_12px_26px_rgba(0,0,0,0.55)]"
+                  style={{ filter: unlocked ? undefined : 'brightness(0.35) saturate(0.3)' }}
+                />
+                {!unlocked && (
+                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 text-center">
+                    <Lock size={34} className="text-slate-300" />
+                    <div className="rounded-lg bg-black/60 px-3 py-1 text-xs font-semibold text-slate-200">Locked — unlock by rebirthing the {clsDef.name}</div>
+                  </div>
+                )}
               </div>
-              <p className="mx-auto mt-2 max-w-sm text-sm text-slate-300">{form.desc}</p>
+              {/* name / role / badge */}
+              <div className="flex min-w-0 flex-1 flex-col items-center justify-center text-center sm:items-start sm:text-left">
+                <div className="flex items-center gap-3">
+                  <img src={'assets/icons3/clsicon_' + form.cls + '.png'} alt="" className="h-9 w-9 object-contain" />
+                  <h3 className="font-display text-4xl font-black uppercase leading-none tracking-wide text-white">{form.name}</h3>
+                </div>
+                <div className="mt-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-[#c9b8ee]">{clsDef.role}</div>
+                <div className="mt-3 flex items-center gap-3">
+                  <span className="rounded-md bg-gradient-to-b from-[#ffd54a] to-[#e0a020] px-2.5 py-1 text-[10px] font-black tracking-[0.18em] text-[#3a2400] shadow-[0_2px_10px_rgba(255,213,74,0.35)]">REBORN</span>
+                  <Stars n={prog.stars} />
+                </div>
+                <div className="mt-3 font-display text-sm tracking-widest" style={{ color: form.palette.glow }}>{form.title}</div>
+                <p className="mt-2 max-w-sm text-sm leading-snug text-slate-300">{form.desc}</p>
+              </div>
             </div>
 
-            {/* form tabs */}
-            <div className="mt-4 grid w-full grid-cols-3 gap-2">
-              {forms.map((f) => {
+            {/* form chips row */}
+            <div className="flex items-stretch justify-center gap-1 px-4 pb-1">
+              {forms.map((f, i) => {
                 const un = isUnlocked(save, f.id);
                 const p = formProgress(save, f.id);
                 return (
-                  <button
-                    key={f.id}
-                    onClick={() => { sfx('click'); setFormId(f.id); }}
-                    className={`relative flex flex-col items-center rounded-xl border p-1.5 transition ${f.id === formId ? 'border-[#ffd54a] bg-[#ffd54a]/10' : 'border-white/10 bg-white/5 hover:bg-white/10'}`}
-                  >
-                    <CharPreview formId={f.id} size={72} locked={!un} />
-                    <div className="text-xs font-bold text-white">{f.name}</div>
-                    <div className="text-[10px] text-slate-400">{un ? (f.tier ? `Rank ${rankFromXp(p.xp)} · ★${p.stars}` : `Rank ${rankFromXp(p.xp)}`) : 'Locked'}</div>
-                    {!un && <Lock size={12} className="absolute right-1.5 top-1.5 text-slate-400" />}
-                  </button>
+                  <Fragment key={f.id}>
+                    {i > 0 && <div className="flex items-center px-1 text-[#e8b64c]"><ChevronRight size={20} /></div>}
+                    <button
+                      onClick={() => { sfx('click'); setFormId(f.id); }}
+                      className={`relative flex w-[112px] flex-col items-center rounded-2xl border p-2 transition ${f.id === formId ? 'border-[#ffd54a] bg-[#ffd54a]/12 shadow-[0_0_22px_#ffd54a44]' : 'border-white/12 bg-black/35 hover:bg-white/10'}`}
+                    >
+                      <CharPreview formId={f.id} size={64} locked={!un} />
+                      <div className="mt-0.5 text-xs font-bold text-white">{f.name}</div>
+                      <div className="text-[10px] text-slate-400">{un ? (f.tier ? `Rank ${rankFromXp(p.xp)} · ★${p.stars}` : `Rank ${rankFromXp(p.xp)}`) : 'Locked'}</div>
+                      {!un && <Lock size={12} className="absolute right-1.5 top-1.5 text-slate-400" />}
+                    </button>
+                  </Fragment>
                 );
               })}
             </div>
 
-            <div className="mt-4 flex w-full flex-col gap-2">
+            <div className="flex w-full flex-col gap-2 p-4">
               <Btn size="lg" disabled={!unlocked} onClick={play} className="w-full"><Play size={20} /> Begin Run as {form.name}</Btn>
             </div>
           </Panel>

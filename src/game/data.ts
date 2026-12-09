@@ -118,7 +118,7 @@ export const CLASSES: Record<BaseClassId, ClassDef> = {
   squire: {
     id: 'squire',
     name: 'Squire',
-    role: 'Frontline Fighter',
+    role: 'Frontline Warrior',
     desc: 'A sturdy young knight-in-training. Swings a blade in wide arcs and shrugs off blows with a shield.',
     base: { maxHp: 140, speed: 134, armor: 2, regen: 0.3 },
     start: 'slash',
@@ -129,7 +129,7 @@ export const CLASSES: Record<BaseClassId, ClassDef> = {
   mage: {
     id: 'mage',
     name: 'Mage',
-    role: 'Elemental Caster',
+    role: 'Elemental Master',
     desc: 'A fragile apprentice wielding raw elemental magic. Devastating area damage at a distance.',
     base: { maxHp: 90, speed: 136, might: 1.12, area: 1.08, cooldown: 0.96 },
     start: 'fireball',
@@ -140,7 +140,7 @@ export const CLASSES: Record<BaseClassId, ClassDef> = {
   thief: {
     id: 'thief',
     name: 'Thief',
-    role: 'Agile Skirmisher',
+    role: 'Agile Assassin',
     desc: 'Fast, sneaky and deadly. Throws blades in volleys and strikes lucky critical hits.',
     base: { maxHp: 100, speed: 164, luck: 0.14, cooldown: 0.96 },
     start: 'dagger',
@@ -151,7 +151,7 @@ export const CLASSES: Record<BaseClassId, ClassDef> = {
   archer: {
     id: 'archer',
     name: 'Archer',
-    role: 'Ranged Hunter',
+    role: 'Precision Ranger',
     desc: 'A keen-eyed marksman. Fast projectiles pierce through enemy lines from afar.',
     base: { maxHp: 105, speed: 150, projSpeed: 1.15, luck: 0.08 },
     start: 'arrow',
@@ -162,7 +162,7 @@ export const CLASSES: Record<BaseClassId, ClassDef> = {
   priest: {
     id: 'priest',
     name: 'Priest',
-    role: 'Holy Support',
+    role: 'Divine Healer',
     desc: 'A devout healer who smites the unholy with pillars of light and mends her own wounds.',
     base: { maxHp: 115, speed: 138, regen: 0.9, growth: 1.1, magnet: 85 },
     start: 'smite',
@@ -173,7 +173,7 @@ export const CLASSES: Record<BaseClassId, ClassDef> = {
   summoner: {
     id: 'summoner',
     name: 'Summoner',
-    role: 'Beastmaster',
+    role: 'Spirit Conjurer',
     desc: 'A mystic who bonds with beasts. Her familiars fight for her while she channels arcane support from the rear.',
     base: { maxHp: 104, speed: 132, might: 1.05, area: 1.06, cooldown: 0.98 },
     start: 'summon',
@@ -314,7 +314,7 @@ export const FORMS: Record<string, FormDef> = {
     adorn: 'none', mul: {}, add: {}, start: ['summon'], pool: ['summon', 'fireball', 'frost'],
   }),
   beastcaller: F({
-    id: 'beastcaller', cls: 'summoner', tier: 1, name: 'Beastcaller', title: 'Alpha of the Wild',
+    id: 'beastcaller', cls: 'summoner', tier: 1, name: 'Beastmaster', title: 'Alpha of the Wild',
     desc: 'Reborn as one of the pack. Her beasts strike harder and the bond breeds more of them.',
     perk: { id: 'twinquiver', name: 'Wild Pack', desc: '+1 projectile on every weapon — your beasts attack in greater numbers.' },
     palette: { main: '#e8d9b8', sub: '#8a6a3a', accent: '#ffd98a', glow: '#ffe9a0', skin: '#f3cfa6' },
@@ -322,7 +322,7 @@ export const FORMS: Record<string, FormDef> = {
     start: ['summon', 'arrow'], pool: ['summon', 'fireball', 'frost', 'arrow'],
   }),
   spirittamer: F({
-    id: 'spirittamer', cls: 'summoner', tier: 1, name: 'Spirit Tamer', title: 'Veil Sovereign',
+    id: 'spirittamer', cls: 'summoner', tier: 1, name: 'Spiritcaller', title: 'Veil Sovereign',
     desc: 'Reborn between worlds. Fallen foes burst into vengeful spirits that scour the battlefield.',
     perk: { id: 'purge', name: 'Spirit Rupture', desc: '15% of slain enemies detonate in spectral fire, harming those nearby.' },
     palette: { main: '#6b2fb3', sub: '#2a1145', accent: '#c77dff', glow: '#b388ff', skin: '#f3cfa6' },
