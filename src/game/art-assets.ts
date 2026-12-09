@@ -9,9 +9,9 @@ const A = 'assets/';
 export const HERO3_ANCHOR: Record<string, number> = {
   squire: 0.51, paladin: 0.52, berserker: 0.48,
   mage: 0.38, pyromancer: 0.45, stormcaller: 0.48,
-  thief: 0.6, assassin: 0.55, phantom: 0.52,
+  thief: 0.56, assassin: 0.545, phantom: 0.553,
   archer: 0.46, ranger: 0.5, sharpshooter: 0.48,
-  priest: 0.48, bishop: 0.52, inquisitor: 0.48,
+  priest: 0.505, bishop: 0.51, inquisitor: 0.515,
   summoner: 0.44, beastcaller: 0.48, spirittamer: 0.43,
 };
 
