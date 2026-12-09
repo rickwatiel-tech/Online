@@ -59,16 +59,21 @@ export function IconTile({ name, color, size = 48, level, max }: { name: string;
         <GameIcon name={name} size={Math.round(size * 0.5)} style={{ color, filter: `drop-shadow(0 0 4px ${color})` }} />
       )}
       {level !== undefined && (
-        <span
-          className="absolute -bottom-1.5 -right-1.5 min-w-[21px] rounded-lg px-1 text-center text-[13px] font-black leading-[21px] shadow-[0_2px_6px_rgba(0,0,0,0.7)]"
+        <div
+          className="absolute inset-x-0 bottom-0 flex items-center justify-center rounded-b-[10px] font-black tabular-nums"
           style={{
-            background: isMax ? '#ffd54a' : '#120c26',
+            height: Math.max(15, Math.round(size * 0.3)),
+            fontSize: Math.max(11, Math.round(size * 0.24)),
+            lineHeight: 1,
+            background: isMax ? 'linear-gradient(180deg,#ffd54a,#e0a020)' : 'rgba(8,5,18,0.85)',
             color: isMax ? '#3a2400' : '#ffffff',
-            border: `2px solid ${isMax ? '#fff0b0' : color}`,
+            borderTop: `1.5px solid ${isMax ? '#fff0b0' : color + 'cc'}`,
+            textShadow: isMax ? 'none' : '0 1px 3px rgba(0,0,0,0.9)',
+            letterSpacing: '0.02em',
           }}
         >
-          {isMax ? '★' : level}
-        </span>
+          {isMax ? 'MAX' : 'Lv ' + level}
+        </div>
       )}
     </div>
   );

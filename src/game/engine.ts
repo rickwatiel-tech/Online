@@ -1062,7 +1062,7 @@ export class Game {
     const P = this.player;
     this.opts.onHud?.({
       hp: P.hp, maxHp: P.maxHp, xp: this.xp, xpNext: this.xpNext, level: this.level, time: this.time, kills: this.kills,
-      gold: this.gold, ultCd: Math.max(0, this.ultCd), ultMax: this.ultMax, ultName: this.cls.ult.name,
+      gold: Math.round(this.gold), ultCd: Math.max(0, this.ultCd), ultMax: this.ultMax, ultName: this.cls.ult.name,
       weapons: this.weapons.map((w) => ({ id: w.id, level: w.level })),
       passives: Object.keys(this.passives).map((id) => ({ id, level: this.passives[id] })),
       boss: this.boss && !this.boss.dead ? { name: this.boss.def.name, hp: Math.max(0, this.boss.hp), maxHp: this.boss.maxHp } : null,

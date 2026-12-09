@@ -233,7 +233,7 @@ export function GameView({ save, formId, mapId, onEnd }: Props) {
           </div>
 
           {/* Left stats */}
-          <div className="absolute left-2 top-[58px] flex w-[min(300px,52vw)] flex-col gap-1.5 sm:left-3 sm:top-10">
+          <div className="absolute left-2 top-[92px] flex w-[min(300px,46vw)] flex-col gap-1.5 sm:left-3 sm:top-10">
             <div className="flex items-center gap-2">
               <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-[#ffe27a]/40 bg-[#160e2c]/90 sm:h-14 sm:w-14">
                 <CharPreview formId={formId} size={56} scale={0.78} />
@@ -247,7 +247,7 @@ export function GameView({ save, formId, mapId, onEnd }: Props) {
               </div>
             </div>
             <div className="flex items-center gap-3 pl-1 text-sm font-bold drop-shadow">
-              <span className="flex items-center gap-1 text-[#ffd54a]"><Coins size={15} /> {hud.gold}</span>
+              <span className="flex items-center gap-1 text-[#ffd54a]"><Coins size={15} /> {Math.round(hud.gold).toLocaleString()}</span>
               <span className="flex items-center gap-1 text-slate-200"><Skull size={15} /> {hud.kills}</span>
               <span className="flex items-center gap-1 text-sky-200"><Backpack size={15} /> {hud.loot}</span>
             </div>
@@ -272,7 +272,7 @@ export function GameView({ save, formId, mapId, onEnd }: Props) {
           )}
 
           {/* Right: loadout */}
-          <div className="absolute right-2 top-[58px] flex max-w-[52vw] flex-col items-end gap-2.5 sm:right-3 sm:top-10">
+          <div className="absolute right-2 top-[92px] flex max-w-[48vw] flex-col items-end gap-2.5 sm:right-3 sm:top-10">
             <div className="flex flex-wrap justify-end gap-2.5">
               {hud.weapons.map((w) => (
                 <IconTile key={w.id} name={WEAPONS[w.id].icon} color={WEAPONS[w.id].color2} size={52} level={w.level} />
