@@ -11,7 +11,7 @@ export const HERO3_ANCHOR: Record<string, number> = {
   mage: 0.45, pyromancer: 0.47, stormcaller: 0.44,
   thief: 0.6, assassin: 0.5, phantom: 0.52,
   archer: 0.53, ranger: 0.46, sharpshooter: 0.48,
-  priest: 0.51, bishop: 0.5, inquisitor: 0.5,
+  priest: 0.47, bishop: 0.49, inquisitor: 0.51,
   summoner: 0.5, beastcaller: 0.48, spirittamer: 0.51,
 };
 
