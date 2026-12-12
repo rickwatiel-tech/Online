@@ -109,11 +109,21 @@ function drawTierArmor(g: Ctx, tier: number, t: number, o: CharOpts) {
 }
 
 const HOLD_ROT: Record<string, number> = {
-  sword: -0.55, dagger: -0.8, wand: -0.5, mace: -0.55, spear: -0.35, bow: -1.3,
+  sword: -0.55, dagger: -0.8, wand: -0.5, mace: -0.55, spear: -0.35, bow: -1.15,
+};
+
+// hand anchor per class in chibi space (sprite centered at x=0, feet ~y +2, H=60)
+const WEAPON_ANCHOR: Record<string, { x: number; y: number }> = {
+  squire: { x: 12, y: -25 },
+  mage: { x: 11, y: -26 },
+  thief: { x: 16, y: -24 },
+  archer: { x: 12, y: -25 },
+  priest: { x: 10, y: -26 },
+  summoner: { x: 13, y: -25 },
 };
 
 // Draws the equipped weapon in the character's hand (chibi space: feet ~y 0, head ~y -52)
-function drawHeld(g: Ctx, img: CanvasImageSource, base: string, t: number, o: CharOpts) {
+function drawHeld(g: Ctx, img: CanvasImageSource, base: string, t: number, o: CharOpts, anchor?: { x: number; y: number } | null) {
   const bob = o.moving ? Math.abs(Math.sin(t * 14)) * 2.2 : Math.sin(t * 2.6) * 0.9 + 0.9;
   const iw = (img as { width?: number }).width || 48;
   const ih = (img as { height?: number }).height || 48;
@@ -121,12 +131,14 @@ function drawHeld(g: Ctx, img: CanvasImageSource, base: string, t: number, o: Ch
   if (o.alpha !== undefined) g.globalAlpha = o.alpha;
   if (o.scale) g.scale(o.scale, o.scale);
   g.scale(o.face, 1);
-  const H = 34;
+  const H = 28;
   const W = (iw / ih) * H;
+  const grip = base === 'bow' ? 0.5 : 0.72; // where the hand holds along the weapon
   const swing = o.moving ? Math.sin(t * 14) * 0.07 : Math.sin(t * 2.2) * 0.035;
-  g.translate(13, -23 - bob);
+  const a = anchor ?? { x: 12, y: -25 };
+  g.translate(a.x, a.y - bob);
   g.rotate((HOLD_ROT[base] ?? -0.55) + swing);
-  g.drawImage(img, -W * 0.3, -H * 0.58, W, H);
+  g.drawImage(img, -W * 0.5, -H * grip, W, H);
   g.restore();
 }
 
@@ -879,5 +891,5 @@ export function drawCharacter(g: Ctx, form: FormDef, t: number, o: CharOpts) {
     if (o.gearTier != null) drawTierArmor(g, o.gearTier, t, o);
     g.restore();
   }
-  if (o.weapon) drawHeld(g, o.weapon, o.weaponBase ?? '', t, o);
+  if (o.weapon) drawHeld(g, o.weapon, o.weaponBase ?? '', t, o, WEAPON_ANCHOR[form.cls] ?? null);
 }
