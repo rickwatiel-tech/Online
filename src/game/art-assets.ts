@@ -151,11 +151,6 @@ const HELD: Record<string, string> = {
 };
 for (const [base, file] of Object.entries(HELD)) MANIFEST['held_' + base] = A + 'gear/' + file + '.png';
 
-// painted geared loadout heroes (class + gear tier) for the armory panel
-for (const cls of ['squire', 'ranger', 'mage', 'rogue', 'cleric', 'summoner']) {
-  for (const t of [0, 1, 2, 3]) MANIFEST[`loadout_${cls}_t${t}`] = A + `gear/loadout/${cls}_t${t}.png`;
-}
-
 // tiered in-game character sprites (graphics pack style): class x gear tier 0..4
 for (const cls of ['squire', 'archer', 'mage', 'thief', 'priest', 'summoner']) {
   for (const t of [0, 1, 2, 3, 4]) MANIFEST[`form_${cls}_t${t}`] = A + `sprites/tier/${cls}_t${t}.png`;

@@ -8,7 +8,6 @@ import {
 import { sfx } from '../game/audio';
 import { Btn, Panel } from './kit';
 import { CharPreview } from './CharPreview';
-import { LoadoutHero } from './LoadoutHero';
 import { GameIcon } from './icons';
 import { ItemHeader, ItemStats, ItemTile } from './ItemUI';
 
@@ -105,14 +104,17 @@ export function Armory({ save, mutate, onBack }: Props) {
         <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
           {CLASS_ORDER.map((c) => {
             const top = c;
-            const n = equippedItems(save, c).length;
+            const eqItems = equippedItems(save, c);
+            const n = eqItems.length;
+            const wa = eqItems.filter((i) => i.slot === 'helm' || i.slot === 'armor' || i.slot === 'boots');
+            const chipTier = wa.length ? wa.reduce((m, i) => Math.max(m, i.rarity), 0) : null;
             return (
               <button
                 key={c}
                 onClick={() => { sfx('click'); setCls(c); }}
                 className={`flex min-w-[130px] items-center gap-2 rounded-2xl border p-1.5 pr-3 text-left transition ${c === cls ? 'border-[#ffd54a] bg-[#ffd54a]/10 shadow-[0_0_20px_#ffd54a33]' : 'border-white/10 bg-white/5 hover:bg-white/10'}`}
               >
-                <CharPreview formId={top} size={48} />
+                <CharPreview formId={top} size={48} gearTier={chipTier} />
                 <div>
                   <div className="font-display text-sm font-bold text-white">{CLASSES[c].name}</div>
                   <div className="text-[10px] text-slate-400">{n}/5 equipped</div>
@@ -127,20 +129,20 @@ export function Armory({ save, mutate, onBack }: Props) {
           <Panel className="flex flex-col items-center gap-3 p-4">
             <div className="font-display text-sm font-bold tracking-widest text-[#ffe9a0]">{FORMS[topForm].name.toUpperCase()} LOADOUT</div>
             {(() => {
-              const eq = equippedItems(save, FORMS[topForm].cls);
+              // same source of truth as the slot tiles below
+              const eq = SLOTS.map((slot) => (cp.equip[slot] ? findItem(save, cp.equip[slot]) : null)).filter(Boolean) as Array<NonNullable<ReturnType<typeof findItem>>>;
               const worn = eq.filter((i) => i.slot !== 'weapon');
               const weap = eq.find((i) => i.slot === 'weapon');
-              const trink = eq.find((i) => i.slot === 'trinket');
               const wb = weap ? weap.base.toLowerCase() : null;
               const maxR = worn.reduce((m, i) => Math.max(m, i.rarity), 0);
-              const tier = worn.length === 0 ? 0 : maxR >= 3 ? 3 : maxR === 2 ? 2 : 1;
+              const tier = worn.length === 0 ? null : maxR;
               return (
-                <LoadoutHero
+                <CharPreview
                   formId={topForm}
-                  tier={tier as 0 | 1 | 2 | 3}
+                  size={300}
+                  moving
                   weaponBase={wb}
-                  trinketBase={trink ? trink.base.toLowerCase() : null}
-                  height={320}
+                  gearTier={tier}
                 />
               );
             })()}

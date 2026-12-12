@@ -447,12 +447,8 @@ function drawPlayer(ctx: Ctx, g: Game, now: number) {
   drawCharacter(ctx, g.form, P.walkT, {
     moving: P.moving, face: P.faceSm ?? P.face, cast: P.cast, alpha: flick, scale: 1.12,
     weapon: g.gearWeapon ? art('held_' + g.gearWeapon) : null, weaponBase: g.gearWeapon,
-    worn: {
-      helm: g.gearWorn.helm ? art(g.gearWorn.helm) : null,
-      armor: g.gearWorn.armor ? art(g.gearWorn.armor) : null,
-      boots: g.gearWorn.boots ? art(g.gearWorn.boots) : null,
-      trinket: g.gearWorn.trinket ? art(g.gearWorn.trinket) : null,
-    },
+    gearTier: g.gearTier,
+    view: Math.abs(P.vy) > Math.abs(P.vx) && P.vy < -0.01 ? 'back' : 'front',
   });
   ctx.restore();
   if (P.invuln > 0) {

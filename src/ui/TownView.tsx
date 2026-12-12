@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, Coins, Map as MapIcon, Recycle, ScrollText, Sparkles, User, Volume2, VolumeX, X } from 'lucide-react';
 import { FORMS } from '../game/data';
-import { SaveData } from '../game/meta';
+import { SaveData, equippedItems } from '../game/meta';
 import { MAPS, MAP_ORDER, MapDef, mapMods } from '../game/maps';
 import { Town, TownNpc } from '../game/town';
 import { initAudio, sfx } from '../game/audio';
@@ -108,7 +108,15 @@ function MapSelect({ save, onClose, onEmbark }: {
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-black/30 p-3 ring-1 ring-white/10">
           <div className="flex items-center gap-2.5">
-            <CharPreview formId={save.selected} size={52} scale={0.8} />
+            <CharPreview
+              formId={save.selected}
+              size={52}
+              scale={0.8}
+              gearTier={(() => {
+                const wa = equippedItems(save, form.cls).filter((i) => i.slot === 'helm' || i.slot === 'armor' || i.slot === 'boots');
+                return wa.length ? wa.reduce((m, i) => Math.max(m, i.rarity), 0) : null;
+              })()}
+            />
             <div>
               <div className="text-sm font-bold text-white">Departing as <span className="text-[#ffe9a0]">{form.name}</span></div>
               <div className="text-[11px] text-slate-400">Change your form at the Class Hall before you leave.</div>
